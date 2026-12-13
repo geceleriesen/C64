@@ -1,0 +1,160 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Meteor Avcısı HD - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #040508; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #05070e; border: 3px solid #a855f7; border-radius: 14px; box-shadow: 0 0 55px rgba(168, 85, 247, 0.35); width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
+        .hud { width: 1280px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; }
+        .btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
+        .btn:hover { border-color: #a855f7; color: #a855f7; }
+        .controls { margin-top: 10px; color: #94a3b8; font-size: 0.9rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info" style="font-size:1.05rem;">DALGA: 1 | SKOR: 0 | CAN: 3</div>
+        <button class="btn" onclick="resetGame()">YENİDEN BAŞLAT</button>
+    </div>
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="controls">Dönüş: <b>Sol / Sağ Ok</b> | İtiş: <b>Yukarı Ok</b> | Lazer: <b>Z</b> veya <b>Space</b></div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const keys = {};
+        window.addEventListener('keydown', e => keys[e.code] = true);
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        let ship, rocks, lasers, sparks, wave, score, lives, gameOver, shootCd;
+
+        function resetGame() {
+            wave = 1; score = 0; lives = 3; gameOver = false; shootCd = 0;
+            ship = { x: 640, y: 360, vx: 0, vy: 0, ang: -Math.PI / 2, invuln: 90 };
+            lasers = []; sparks = [];
+            spawnRocks(5);
+        }
+
+        function spawnRocks(n) {
+            rocks = [];
+            for (let i = 0; i < n; i++) {
+                rocks.push({
+                    x: Math.random() < 0.5 ? 100 : 1180,
+                    y: Math.random() * 720,
+                    vx: (Math.random() - 0.5) * 4.5,
+                    vy: (Math.random() - 0.5) * 4.5,
+                    r: 48
+                });
+            }
+        }
+
+        function update() {
+            if (gameOver) return;
+            if (ship.invuln > 0) ship.invuln--;
+            if (shootCd > 0) shootCd--;
+
+            if (keys['ArrowLeft']) ship.ang -= 0.08;
+            if (keys['ArrowRight']) ship.ang += 0.08;
+            if (keys['ArrowUp']) {
+                ship.vx += Math.cos(ship.ang) * 0.25;
+                ship.vy += Math.sin(ship.ang) * 0.25;
+            }
+            ship.vx *= 0.985; ship.vy *= 0.985;
+            ship.x = (ship.x + ship.vx + 1280) % 1280;
+            ship.y = (ship.y + ship.vy + 720) % 720;
+
+            if ((keys['KeyZ'] || keys['Space']) && shootCd === 0) {
+                shootCd = 11;
+                lasers.push({ x: ship.x + Math.cos(ship.ang) * 24, y: ship.y + Math.sin(ship.ang) * 24, vx: Math.cos(ship.ang) * 13, vy: Math.sin(ship.ang) * 13, life: 55 });
+            }
+
+            lasers.forEach(l => { l.x = (l.x + l.vx + 1280) % 1280; l.y = (l.y + l.vy + 720) % 720; l.life--; });
+            lasers = lasers.filter(l => l.life > 0);
+
+            let nextRocks = [];
+            rocks.forEach(rk => {
+                rk.x = (rk.x + rk.vx + 1280) % 1280;
+                rk.y = (rk.y + rk.vy + 720) % 720;
+
+                let hit = false;
+                for (let i = lasers.length - 1; i >= 0; i--) {
+                    if (Math.hypot(lasers[i].x - rk.x, lasers[i].y - rk.y) < rk.r) {
+                        lasers.splice(i, 1); hit = true; score += 100;
+                        for (let s = 0; s < 12; s++) sparks.push({ x: rk.x, y: rk.y, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 10, life: 18 });
+                        if (rk.r > 24) {
+                            nextRocks.push(
+                                { x: rk.x, y: rk.y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, r: rk.r * 0.55 },
+                                { x: rk.x, y: rk.y, vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6, r: rk.r * 0.55 }
+                            );
+                        }
+                        break;
+                    }
+                }
+                if (!hit) {
+                    nextRocks.push(rk);
+                    if (ship.invuln === 0 && Math.hypot(ship.x - rk.x, ship.y - rk.y) < rk.r + 14) {
+                        lives--; ship.invuln = 90; ship.x = 640; ship.y = 360; ship.vx = 0; ship.vy = 0;
+                        if (lives <= 0) gameOver = true;
+                    }
+                }
+            });
+            rocks = nextRocks;
+            if (rocks.length === 0) { wave++; spawnRocks(4 + wave); }
+            sparks.forEach(s => { s.x += s.vx; s.y += s.vy; s.life--; });
+            sparks = sparks.filter(s => s.life > 0);
+            document.getElementById('stage-info').textContent = `DALGA: ${wave} | SKOR: ${score} | CAN: ${lives}`;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#05070e'; ctx.fillRect(0, 0, 1280, 720);
+
+            rocks.forEach(rk => {
+                ctx.strokeStyle = '#a855f7'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.arc(rk.x, rk.y, rk.r, 0, Math.PI * 2); ctx.stroke();
+            });
+
+            lasers.forEach(l => {
+                ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(l.x, l.y, 4, 0, Math.PI * 2); ctx.fill();
+            });
+
+            if (ship.invuln % 6 < 3) {
+                ctx.save(); ctx.translate(ship.x, ship.y); ctx.rotate(ship.ang);
+                ctx.strokeStyle = '#22c55e'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(22, 0); ctx.lineTo(-16, -13); ctx.lineTo(-10, 0); ctx.lineTo(-16, 13); ctx.closePath(); ctx.stroke();
+                ctx.restore();
+            }
+
+            sparks.forEach(s => { ctx.fillStyle = '#facc15'; ctx.fillRect(s.x, s.y, 4, 4); });
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0, 0, 1280, 720);
+                ctx.fillStyle = '#a855f7'; ctx.font = '900 68px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('GEMİ İMHA OLDU', 640, 330);
+                ctx.fillStyle = '#fff'; ctx.font = '700 26px sans-serif';
+                ctx.fillText(`SKORUN: ${score} — YENİDEN BAŞLAT'A BAS`, 640, 390);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        resetGame(); loop();
+    </script>
+    <div id="mobile-pad" style="display:none;position:fixed;bottom:14px;left:14px;right:14px;justify-content:space-between;z-index:999;pointer-events:none;">
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onpointerdown="keys['ArrowLeft']=true" onpointerup="keys['ArrowLeft']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">◀</button>
+            <button onpointerdown="keys['ArrowRight']=true" onpointerup="keys['ArrowRight']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▶</button>
+            <button onpointerdown="keys['ArrowUp']=true" onpointerup="keys['ArrowUp']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▲</button>
+        </div>
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onpointerdown="keys['KeyZ']=true" onpointerup="keys['KeyZ']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(244,63,94,0.85);border:2px solid #fff;color:#fff;font-weight:900;">Z</button>
+            <button onpointerdown="keys['Space']=true" onpointerup="keys['Space']=false" style="width:64px;height:58px;border-radius:16px;background:rgba(168,85,247,0.85);border:2px solid #fff;color:#fff;font-weight:900;">SP</button>
+        </div>
+    </div>
+    <script>if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.getElementById('mobile-pad').style.display = 'flex';</script>
+</body>
+</html>
+

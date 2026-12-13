@@ -1,0 +1,182 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Labirent HD - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #040508; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #060913; border: 3px solid #facc15; border-radius: 14px; box-shadow: 0 0 55px rgba(250, 204, 21, 0.3); width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
+        .hud { width: 1280px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; }
+        .btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
+        .btn:hover { border-color: #facc15; color: #facc15; }
+        .controls { margin-top: 10px; color: #94a3b8; font-size: 0.9rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info" style="font-size:1.05rem;">SKOR: 0 | CAN: 3</div>
+        <button class="btn" onclick="resetGame()">YENİDEN BAŞLAT</button>
+    </div>
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="controls">Yönlendirme: <b>Yön Tuşları</b> (Parlayan büyük küreleri yediğinde hayaletleri avlayabilirsin!)</div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const TS = 40, COLS = 25, ROWS = 17, OX = 140, OY = 20;
+
+        const baseMap = [
+            "1111111111111111111111111",
+            "1322222222221222222222231",
+            "1211121111121211111211121",
+            "1211121111121211111211121",
+            "1222222222222222222222221",
+            "1211121211111111121211121",
+            "1222221222221222221222221",
+            "1111121111101011111211111",
+            "0000121000000000001210000",
+            "1111121011100011101211111",
+            "1222222010000000102222221",
+            "1211121011111111101211121",
+            "1222122222221222222212221",
+            "1112121111121211111212111",
+            "1322222222220222222222231",
+            "1211111111121211111111121",
+            "1111111111111111111111111"
+        ];
+
+        let map, pac, ghosts, score, lives, fright, gameOver, tick = 0;
+        window.addEventListener('keydown', e => {
+            if (e.code === 'ArrowLeft') pac.nextDir = [-1, 0];
+            if (e.code === 'ArrowRight') pac.nextDir = [1, 0];
+            if (e.code === 'ArrowUp') pac.nextDir = [0, -1];
+            if (e.code === 'ArrowDown') pac.nextDir = [0, 1];
+        });
+
+        function resetGame() {
+            score = 0; lives = 3; gameOver = false;
+            buildBoard();
+        }
+
+        function buildBoard() {
+            map = baseMap.map(r => r.split('').map(Number));
+            fright = 0;
+            pac = { x: 12, y: 14, dir: [0, 0], nextDir: [0, 0] };
+            ghosts = [
+                { x: 11, y: 9, dir: [1, 0], color: '#f43f5e' },
+                { x: 12, y: 9, dir: [-1, 0], color: '#38bdf8' },
+                { x: 13, y: 9, dir: [0, -1], color: '#a855f7' },
+                { x: 12, y: 8, dir: [1, 0], color: '#fb923c' }
+            ];
+        }
+
+        function canMove(x, y) {
+            if (x < 0 || x >= COLS) return true;
+            if (y < 0 || y >= ROWS) return false;
+            return map[y][x] !== 1;
+        }
+
+        function step() {
+            if (gameOver) return;
+            tick++;
+            if (fright > 0) fright--;
+
+            if (tick % 8 === 0) {
+                if (canMove(pac.x + pac.nextDir[0], pac.y + pac.nextDir[1])) pac.dir = pac.nextDir;
+                if (canMove(pac.x + pac.dir[0], pac.y + pac.dir[1])) {
+                    pac.x = (pac.x + pac.dir[0] + COLS) % COLS;
+                    pac.y += pac.dir[1];
+                }
+                const cell = map[pac.y][pac.x];
+                if (cell === 2) { map[pac.y][pac.x] = 0; score += 10; }
+                if (cell === 3) { map[pac.y][pac.x] = 0; score += 50; fright = 360; }
+
+                if (!map.some(r => r.includes(2) || r.includes(3))) buildBoard();
+            }
+
+            if (tick % 10 === 0) {
+                ghosts.forEach(g => {
+                    const dirs = [[1,0],[-1,0],[0,1],[0,-1]].filter(d => !(d[0] === -g.dir[0] && d[1] === -g.dir[1]) && canMove(g.x + d[0], g.y + d[1]));
+                    if (dirs.length > 0) g.dir = dirs[Math.floor(Math.random() * dirs.length)];
+                    if (canMove(g.x + g.dir[0], g.y + g.dir[1])) {
+                        g.x = (g.x + g.dir[0] + COLS) % COLS;
+                        g.y += g.dir[1];
+                    }
+                });
+            }
+
+            ghosts.forEach(g => {
+                if (g.x === pac.x && g.y === pac.y) {
+                    if (fright > 0) { g.x = 12; g.y = 9; score += 200; }
+                    else {
+                        lives--;
+                        if (lives <= 0) gameOver = true;
+                        else { pac.x = 12; pac.y = 14; pac.dir = [0, 0]; }
+                    }
+                }
+            });
+            document.getElementById('stage-info').textContent = `SKOR: ${score} | CAN: ${lives}`;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#060913'; ctx.fillRect(0, 0, 1280, 720);
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const px = OX + c * TS, py = OY + r * TS;
+                    if (map[r][c] === 1) {
+                        ctx.fillStyle = '#1e3a8a'; ctx.fillRect(px + 2, py + 2, TS - 4, TS - 4);
+                        ctx.strokeStyle = '#38bdf8'; ctx.strokeRect(px + 2, py + 2, TS - 4, TS - 4);
+                    } else if (map[r][c] === 2) {
+                        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(px + TS / 2, py + TS / 2, 4, 0, Math.PI * 2); ctx.fill();
+                    } else if (map[r][c] === 3) {
+                        ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(px + TS / 2, py + TS / 2, 10, 0, Math.PI * 2); ctx.fill();
+                    }
+                }
+            }
+
+            // Pac Karakteri
+            const cx = OX + pac.x * TS + TS / 2, cy = OY + pac.y * TS + TS / 2;
+            const mouth = Math.abs(Math.sin(tick * 0.25)) * 0.6;
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.moveTo(cx, cy);
+            ctx.arc(cx, cy, 16, mouth, Math.PI * 2 - mouth); ctx.fill();
+
+            // Hayaletler
+            ghosts.forEach(g => {
+                const gx = OX + g.x * TS + TS / 2, gy = OY + g.y * TS + TS / 2;
+                ctx.fillStyle = fright > 0 ? '#2563eb' : g.color;
+                ctx.beginPath(); ctx.arc(gx, gy - 2, 15, Math.PI, 0); ctx.lineTo(gx + 15, gy + 14); ctx.lineTo(gx - 15, gy + 14); ctx.fill();
+                ctx.fillStyle = '#fff'; ctx.fillRect(gx - 7, gy - 6, 5, 5); ctx.fillRect(gx + 3, gy - 6, 5, 5);
+            });
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0, 0, 1280, 720);
+                ctx.fillStyle = '#facc15'; ctx.font = '900 68px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('OYUN BİTTİ', 640, 330);
+                ctx.fillStyle = '#fff'; ctx.font = '700 26px sans-serif';
+                ctx.fillText(`SKORUN: ${score} — YENİDEN BAŞLAT'A BAS`, 640, 390);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function loop() { step(); draw(); requestAnimationFrame(loop); }
+        resetGame(); loop();
+    </script>
+    <div id="mobile-pad" style="display:none;position:fixed;bottom:14px;left:14px;right:14px;justify-content:space-between;z-index:999;pointer-events:none;">
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onpointerdown="keys['ArrowLeft']=true" onpointerup="keys['ArrowLeft']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">◀</button>
+            <button onpointerdown="keys['ArrowRight']=true" onpointerup="keys['ArrowRight']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▶</button>
+            <button onpointerdown="keys['ArrowUp']=true" onpointerup="keys['ArrowUp']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▲</button>
+        </div>
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onpointerdown="keys['KeyZ']=true" onpointerup="keys['KeyZ']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(244,63,94,0.85);border:2px solid #fff;color:#fff;font-weight:900;">Z</button>
+            <button onpointerdown="keys['Space']=true" onpointerup="keys['Space']=false" style="width:64px;height:58px;border-radius:16px;background:rgba(168,85,247,0.85);border:2px solid #fff;color:#fff;font-weight:900;">SP</button>
+        </div>
+    </div>
+    <script>if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.getElementById('mobile-pad').style.display = 'flex';</script>
+</body>
+</html>
+
