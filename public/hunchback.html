@@ -1,0 +1,376 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kale Muhafızı (Hunchback HD) - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #05060b; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #0c1022; border: 3px solid #f59e0b; border-radius: 16px; width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
+        .hud { width: 1280px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; }
+        .btn { background: rgba(30, 41, 59, 0.9); color: #fff; border: 1px solid #475569; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
+        .btn:hover { border-color: #f59e0b; color: #f59e0b; }
+        .controls { margin-top: 10px; color: #94a3b8; font-size: 0.9rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info" style="font-size:1.05rem;">SUR: 1 | SKOR: 0 | CAN: 3</div>
+        <button class="btn" onclick="resetGame()">YENİDEN BAŞLAT</button>
+    </div>
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="controls">İlerle: <b>Sağ / Sol Yön Tuşları</b> | Zıpla / Halata Tutun: <b>Yukarı</b>, <b>Z</b> veya <b>Space</b> (Sağdaki altın çana ulaş!)</div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        window.keys = {};
+        const keys = window.keys;
+        window.addEventListener('keydown', e => { keys[e.code] = true; initAudio(); });
+        window.addEventListener('keyup', e => { keys[e.code] = false; });
+
+        let audioCtx = null;
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function sfx(f, t, d, v = 0.12) {
+            if (!audioCtx) return;
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = t; o.frequency.setValueAtTime(f, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(60, audioCtx.currentTime + d);
+            g.gain.setValueAtTime(v, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + d);
+            o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + d);
+        }
+
+        let hero, pits, ropes, guards, arrows, fireballs, particles, stage, score, lives, gameOver, arrowCd, wallShift, banner = '', tick = 0;
+
+        function resetGame() {
+            score = 0; lives = 3; stage = 1; gameOver = false;
+            buildStage();
+        }
+
+        function buildStage() {
+            hero = { x: 95, y: 470, vx: 0, vy: 0, onGround: true, onRope: null, dir: 1, walk: 0, invuln: 45 };
+            pits = []; ropes = []; guards = []; arrows = []; fireballs = []; particles = [];
+            arrowCd = 75; wallShift = 0;
+
+            const pattern = (stage - 1) % 4;
+            if (pattern === 0) {
+                pits = [{ x: 310, w: 120 }, { x: 640, w: 140 }, { x: 930, w: 110 }];
+                guards = [{ x: 510, min: 450, max: 600, vx: 2.2 }, { x: 830, min: 795, max: 905, vx: -2.4 }];
+            } else if (pattern === 1) {
+                pits = [{ x: 290, w: 230 }, { x: 680, w: 240 }];
+                ropes = [{ ax: 405, ay: 140, len: 260, phase: 0 }, { ax: 800, ay: 140, len: 260, phase: 1.6 }];
+                guards = [{ x: 585, min: 535, max: 655, vx: 2.5 }];
+            } else if (pattern === 2) {
+                pits = [{ x: 260, w: 115 }, { x: 520, w: 220 }, { x: 890, w: 125 }];
+                ropes = [{ ax: 630, ay: 140, len: 255, phase: 0.8 }];
+                guards = [{ x: 420, min: 390, max: 495, vx: 2.6 }, { x: 800, min: 755, max: 865, vx: -2.8 }];
+            } else {
+                pits = [{ x: 270, w: 250 }, { x: 650, w: 130 }, { x: 880, w: 150 }];
+                ropes = [{ ax: 395, ay: 140, len: 265, phase: 0.4 }];
+                guards = [{ x: 575, min: 535, max: 630, vx: 3.1 }, { x: 820, min: 795, max: 860, vx: -2.6 }];
+            }
+        }
+
+        function burst(x, y, col, n = 22) {
+            for (let i = 0; i < n; i++) {
+                particles.push({ x, y, vx: (Math.random() - 0.5) * 14, vy: (Math.random() - 0.7) * 14, size: 3 + Math.random() * 4, life: 24, col });
+            }
+        }
+
+        function hurtHero() {
+            if (hero.invuln > 0 || gameOver) return;
+            lives--;
+            sfx(90, 'sawtooth', 0.3, 0.22);
+            burst(hero.x, hero.y - 35, '#f43f5e', 28);
+            if (lives <= 0) {
+                gameOver = true;
+            } else {
+                hero.x = 95; hero.y = 470; hero.vx = 0; hero.vy = 0; hero.onRope = null; hero.invuln = 75;
+            }
+        }
+
+        function update() {
+            if (gameOver) return;
+            tick++;
+            if (hero.invuln > 0) hero.invuln--;
+
+            // Arkadan yaklasan okcu / alev duvari baskisi (Hunchback klasigi!)
+            wallShift += 0.14 + Math.min(0.25, stage * 0.03);
+            if (hero.x < 55 + wallShift) hurtHero();
+
+            // Ok atislari
+            arrowCd--;
+            if (arrowCd <= 0) {
+                arrowCd = Math.max(42, 95 - stage * 7);
+                const high = Math.random() < 0.45;
+                arrows.push({ x: 1210, y: high ? 395 : 445, vx: -(6.8 + Math.min(4.5, stage * 0.45)) });
+                sfx(540, 'triangle', 0.07, 0.06);
+            }
+
+            // Lav cukurlarindan firlayan alev toplari
+            if (tick % Math.max(55, 110 - stage * 8) === 0 && pits.length > 0) {
+                const p = pits[Math.floor(Math.random() * pits.length)];
+                fireballs.push({ x: p.x + p.w / 2, y: 520, vy: -11.5 });
+            }
+
+            // Halat sallanma fizigi
+            ropes.forEach(r => {
+                r.ang = Math.sin(tick * 0.045 + r.phase) * 0.58;
+                r.bx = r.ax + Math.sin(r.ang) * r.len;
+                r.by = r.ay + Math.cos(r.ang) * r.len;
+            });
+
+            // Oyuncu kontrolleri
+            const jumpPressed = keys['ArrowUp'] || keys['KeyZ'] || keys['Space'];
+
+            if (hero.onRope) {
+                const r = hero.onRope;
+                hero.x = r.bx;
+                hero.y = r.by + 28;
+                hero.vx = 0; hero.vy = 0;
+                if (keys['ArrowRight']) {
+                    hero.onRope = null;
+                    hero.vx = 6.5; hero.vy = -10.5; hero.dir = 1;
+                    sfx(420, 'sine', 0.14);
+                } else if (keys['ArrowLeft']) {
+                    hero.onRope = null;
+                    hero.vx = -6.5; hero.vy = -10.5; hero.dir = -1;
+                    sfx(420, 'sine', 0.14);
+                }
+            } else {
+                let moving = false;
+                if (keys['ArrowLeft']) { hero.vx = -5.2; hero.dir = -1; moving = true; }
+                else if (keys['ArrowRight']) { hero.vx = 5.2; hero.dir = 1; moving = true; }
+                else { hero.vx *= 0.78; }
+
+                if (moving && hero.onGround) hero.walk += 0.3; else hero.walk = 0;
+
+                if (jumpPressed && hero.onGround) {
+                    hero.vy = -12.8;
+                    hero.onGround = false;
+                    sfx(380, 'triangle', 0.13);
+                }
+
+                hero.x += hero.vx;
+                hero.y += hero.vy;
+                hero.vy += 0.68;
+
+                // Halat yakalama kontrolu
+                if (!hero.onGround && hero.vy > -4) {
+                    ropes.forEach(r => {
+                        if (Math.hypot(hero.x - r.bx, (hero.y - 30) - r.by) < 42) {
+                            hero.onRope = r;
+                            score += 50;
+                            sfx(620, 'sine', 0.08);
+                        }
+                    });
+                }
+
+                // Sur zemini ve lav cukuru kontrolu
+                const overPit = pits.some(p => hero.x > p.x + 14 && hero.x < p.x + p.w - 14);
+                if (!overPit && hero.y >= 470 && hero.y <= 500 && hero.vy >= 0) {
+                    hero.y = 470; hero.vy = 0; hero.onGround = true;
+                } else {
+                    hero.onGround = false;
+                }
+
+                if (hero.y > 545) hurtHero();
+            }
+
+            hero.x = Math.max(40, Math.min(1220, hero.x));
+
+            // Muhafizlar
+            guards.forEach(g => {
+                g.x += g.vx;
+                if (g.x < g.min || g.x > g.max) g.vx *= -1;
+                if (Math.abs(hero.x - g.x) < 28 && Math.abs(hero.y - 470) < 42) hurtHero();
+            });
+
+            // Oklar ve alev toplari
+            arrows.forEach(a => {
+                a.x += a.vx;
+                if (Math.abs(a.x - hero.x) < 24 && Math.abs(a.y - (hero.y - 36)) < 26) hurtHero();
+            });
+            arrows = arrows.filter(a => a.x > 40);
+
+            fireballs.forEach(fb => {
+                fb.y += fb.vy; fb.vy += 0.36;
+                if (Math.hypot(fb.x - hero.x, fb.y - (hero.y - 35)) < 26) hurtHero();
+            });
+            fireballs = fireballs.filter(fb => fb.y < 540);
+
+            // Sağdaki Altin Can (Bolum Sonu Hedefi!)
+            if (hero.x >= 1155 && Math.abs(hero.y - 470) < 65) {
+                score += 1000 + stage * 250;
+                stage++;
+                sfx(880, 'triangle', 0.35, 0.2);
+                burst(1180, 410, '#facc15', 40);
+                banner = `SUR ${stage - 1} GEÇİLDİ!`;
+                setTimeout(() => { banner = ''; }, 1100);
+                buildStage();
+            }
+
+            particles.forEach(pt => { pt.x += pt.vx; pt.y += pt.vy; pt.vy += 0.35; pt.life--; });
+            particles = particles.filter(pt => pt.life > 0);
+            document.getElementById('stage-info').textContent = `SUR: ${stage} | SKOR: ${score} | CAN: ${lives}`;
+        }
+
+        function drawHero() {
+            if (hero.invuln > 0 && hero.invuln % 4 < 2) return;
+            const swing = Math.sin(hero.walk) * 9;
+            ctx.save();
+            ctx.translate(hero.x, hero.y);
+            ctx.scale(hero.dir, 1);
+
+            // Zemin golgesi
+            if (hero.onGround) {
+                ctx.fillStyle = 'rgba(0,0,0,0.5)';
+                ctx.beginPath(); ctx.ellipse(0, 4, 24, 7, 0, 0, Math.PI * 2); ctx.fill();
+            }
+
+            // Bacaklar
+            ctx.lineWidth = 8; ctx.lineCap = 'round'; ctx.strokeStyle = '#1e293b';
+            ctx.beginPath(); ctx.moveTo(-6, -26); ctx.lineTo(-9 - swing * 0.5, -4); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(6, -26); ctx.lineTo(9 + swing * 0.5, -4); ctx.stroke();
+
+            // Kambur Tunik & Kemer (Quasimodo / Kale Muhafizi silueti)
+            ctx.fillStyle = '#d97706';
+            ctx.beginPath(); ctx.ellipse(-4, -46, 20, 22, -0.25, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#92400e';
+            ctx.fillRect(-18, -32, 34, 6);
+
+            // Kafa & Kizil Sac
+            ctx.fillStyle = '#fed7aa';
+            ctx.beginPath(); ctx.arc(10, -60, 12, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#b91c1c';
+            ctx.beginPath(); ctx.arc(8, -64, 12, Math.PI * 0.9, Math.PI * 2.1); ctx.fill();
+
+            // Kollar
+            ctx.strokeStyle = '#fdba74'; ctx.lineWidth = 7;
+            ctx.beginPath(); ctx.moveTo(6, -50);
+            if (hero.onRope) ctx.lineTo(4, -76);
+            else ctx.lineTo(16 - swing * 0.4, -34);
+            ctx.stroke();
+
+            ctx.restore();
+        }
+
+        function draw() {
+            // 1. Gece Kale Gokyuzu & Dolunay
+            const sky = ctx.createLinearGradient(0, 0, 0, 470);
+            sky.addColorStop(0, '#070b19'); sky.addColorStop(0.6, '#1e1b4b'); sky.addColorStop(1, '#312e81');
+            ctx.fillStyle = sky; ctx.fillRect(0, 0, 1280, 470);
+
+            // Dolunay
+            ctx.shadowColor = '#fef08a'; ctx.shadowBlur = 40;
+            ctx.fillStyle = '#fef9c3'; ctx.beginPath(); ctx.arc(980, 125, 58, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0;
+
+            // Uzak dag ve kale kuleleri silueti
+            ctx.fillStyle = '#0f172a';
+            ctx.fillRect(180, 220, 95, 250); ctx.fillRect(460, 190, 110, 280); ctx.fillRect(780, 210, 90, 260);
+
+            // Sagdaki Hedef Kule & Altin Can
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(1130, 230, 130, 240);
+            ctx.strokeStyle = '#475569'; ctx.lineWidth = 3; ctx.strokeRect(1130, 230, 130, 240);
+            // Altin Can
+            const bellSwing = Math.sin(tick * 0.1) * 0.15;
+            ctx.save(); ctx.translate(1185, 365); ctx.rotate(bellSwing);
+            ctx.shadowColor = '#facc15'; ctx.shadowBlur = 24;
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.moveTo(-22, 28); ctx.quadraticCurveTo(-18, -18, 0, -22); ctx.quadraticCurveTo(18, -18, 22, 28); ctx.closePath(); ctx.fill();
+            ctx.beginPath(); ctx.arc(0, 32, 7, 0, Math.PI * 2); ctx.fill();
+            ctx.shadowBlur = 0; ctx.restore();
+
+            // 2. Tas Kale Surlari & Lav Hendekleri
+            ctx.fillStyle = '#450a0a'; ctx.fillRect(0, 470, 1280, 250);
+            // Parlayan lav tabani
+            const lava = ctx.createLinearGradient(0, 525, 0, 720);
+            lava.addColorStop(0, '#f97316'); lava.addColorStop(0.4, '#dc2626'); lava.addColorStop(1, '#450a0a');
+            ctx.fillStyle = lava; ctx.fillRect(0, 525, 1280, 195);
+
+            // Tas sur bloklari (cukurlar haric)
+            ctx.fillStyle = '#334155'; ctx.fillRect(0, 470, 1280, 250);
+            ctx.fillStyle = '#64748b'; ctx.fillRect(0, 470, 1280, 10);
+            for (let bx = 0; bx < 1280; bx += 64) {
+                for (let by = 480; by < 720; by += 32) {
+                    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2;
+                    ctx.strokeRect(bx + ((by / 32) % 2) * 16, by, 64, 32);
+                }
+            }
+
+            // Lav cukurlarini oy
+            pits.forEach(p => {
+                ctx.fillStyle = '#090d16'; ctx.fillRect(p.x, 470, p.w, 65);
+                ctx.fillStyle = lava; ctx.fillRect(p.x, 525, p.w, 195);
+            });
+
+            // 3. Sallanan Halatlar
+            ropes.forEach(r => {
+                ctx.strokeStyle = '#d97706'; ctx.lineWidth = 5;
+                ctx.beginPath(); ctx.moveTo(r.ax, r.ay); ctx.lineTo(r.bx, r.by); ctx.stroke();
+                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(r.bx, r.by, 7, 0, Math.PI * 2); ctx.fill();
+            });
+
+            // 4. Mizrakli Kale Muhafizlari
+            guards.forEach(g => {
+                ctx.save(); ctx.translate(g.x, 470);
+                ctx.fillStyle = '#991b1b'; ctx.beginPath(); ctx.roundRect(-14, -52, 28, 38, 6); ctx.fill();
+                ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.arc(0, -62, 11, 0, Math.PI * 2); ctx.fill();
+                // Mizrak
+                ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 4;
+                ctx.beginPath(); ctx.moveTo(g.vx >= 0 ? 14 : -14, -10); ctx.lineTo(g.vx >= 0 ? 14 : -14, -82); ctx.stroke();
+                ctx.restore();
+            });
+
+            // 5. Oklar ve Lav Alev Toplari
+            arrows.forEach(a => {
+                ctx.shadowColor = '#f43f5e'; ctx.shadowBlur = 10;
+                ctx.fillStyle = '#f8fafc'; ctx.fillRect(a.x - 18, a.y - 2, 36, 4);
+                ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.moveTo(a.x - 24, a.y); ctx.lineTo(a.x - 14, a.y - 6); ctx.lineTo(a.x - 14, a.y + 6); ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+
+            fireballs.forEach(fb => {
+                ctx.shadowColor = '#f97316'; ctx.shadowBlur = 18;
+                ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(fb.x, fb.y, 12, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+
+            // Soldan yaklasan ates duvari
+            const wallGrad = ctx.createLinearGradient(0, 0, 55 + wallShift, 0);
+            wallGrad.addColorStop(0, 'rgba(220, 38, 38, 0.85)'); wallGrad.addColorStop(1, 'transparent');
+            ctx.fillStyle = wallGrad; ctx.fillRect(0, 140, 55 + wallShift, 330);
+
+            drawHero();
+
+            particles.forEach(pt => {
+                ctx.fillStyle = pt.col; ctx.fillRect(pt.x, pt.y, pt.size, pt.size);
+            });
+
+            if (banner) {
+                ctx.shadowColor = '#facc15'; ctx.shadowBlur = 24;
+                ctx.fillStyle = '#facc15'; ctx.font = '900 56px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(banner, 640, 260);
+                ctx.shadowBlur = 0; ctx.textAlign = 'left';
+            }
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(5, 6, 11, 0.85)'; ctx.fillRect(0, 0, 1280, 720);
+                ctx.fillStyle = '#f59e0b'; ctx.font = '900 68px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('SURLARDAN DÜŞTÜN!', 640, 330);
+                ctx.fillStyle = '#fff'; ctx.font = '700 26px sans-serif';
+                ctx.fillText(`SKORUN: ${score} — YENİDEN BAŞLAT'A BAS`, 640, 390);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        resetGame(); loop();
+    </script>
+    <script src="/arcade-hd.js"></script>
+</body>
+</html>
