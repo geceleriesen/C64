@@ -1,0 +1,18 @@
+﻿{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gamesaloon",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public"
+  },
+  "routes": [
+    {
+      "pattern": "geceleriesen.com/*",
+      "zone_name": "geceleriesen.com"
+    },
+    {
+      "pattern": "www.geceleriesen.com/*",
+      "zone_name": "geceleriesen.com"
+    }
+  ]
+}

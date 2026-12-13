@@ -1,0 +1,141 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>geceleriesen.com - Web Retro Emülatör</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html { width: 100%; height: 100%; background: #0b0d13; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+        #lobby { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 24px; }
+        .header { text-align: center; margin-bottom: 28px; max-width: 680px; }
+        .header h1 { font-size: 2.1rem; letter-spacing: 2px; color: #38bdf8; text-transform: uppercase; }
+        .header p { color: #94a3b8; margin-top: 8px; font-size: 0.98rem; line-height: 1.5; }
+        .upload-box { width: 100%; max-width: 680px; background: #111622; border: 2px dashed #334155; border-radius: 16px; padding: 36px 24px; text-align: center; transition: 0.2s; }
+        .upload-box.dragover, .upload-box:hover { border-color: #38bdf8; background: #161e2e; }
+        .upload-controls { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; align-items: center; margin-top: 20px; }
+        select, .file-btn { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 11px 16px; border-radius: 8px; font-size: 0.92rem; cursor: pointer; }
+        .file-btn { background: #0284c7; border-color: #0284c7; font-weight: 600; }
+        .file-btn:hover { background: #0ea5e9; }
+        .legal-note { margin-top: 24px; max-width: 680px; font-size: 0.8rem; color: #64748b; text-align: center; line-height: 1.5; }
+        #player-wrap { display: none; width: 100vw; height: 100vh; position: relative; background: #000; }
+        #game { width: 100%; height: 100%; }
+        #top-bar { position: fixed; top: 12px; left: 12px; z-index: 9999; display: flex; gap: 8px; }
+        .hud-btn { background: rgba(15, 23, 42, 0.85); color: #f8fafc; border: 1px solid #334155; padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
+        .hud-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+    </style>
+</head>
+<body>
+    <div id="lobby">
+        <div class="header">
+            <h1>geceleriesen.com</h1>
+            <p>Tarayıcı tabanlı Commodore 64, Arcade ve Retro Konsol Emülatörü. Kendi yedeklediğiniz oyun veya disk dosyanızı seçerek doğrudan tarayıcınızda çalıştırın.</p>
+        </div>
+
+        <div class="upload-box" id="drop-zone">
+            <strong style="font-size:1.15rem;color:#f8fafc;">Oyun veya Disk Dosyanızı Sürükleyin</strong>
+            <p style="font-size:0.88rem;color:#94a3b8;margin-top:8px;">Desteklenen formatlar: C64 (.d64, .t64, .prg, .crt), Arcade (.zip), NES (.nes), SNES (.sfc), Sega (.gen), Atari (.a26)</p>
+            <div class="upload-controls">
+                <select id="core-select">
+                    <option value="auto">Sistem: Otomatik Algıla</option>
+                    <option value="vice_x64sc">Commodore 64 (VICE)</option>
+                    <option value="mame2003_plus">Arcade (MAME 2003+)</option>
+                    <option value="fbneo">Arcade (FinalBurn Neo)</option>
+                    <option value="fceumm">NES</option>
+                    <option value="snes9x">Super Nintendo (SNES)</option>
+                    <option value="genesis_plus_gx">Sega Mega Drive</option>
+                    <option value="stella2014">Atari 2600</option>
+                </select>
+                <label class="file-btn">
+                    Dosya Seç
+                    <input type="file" id="rom-input" hidden accept=".zip,.d64,.t64,.prg,.crt,.tap,.nes,.sfc,.smc,.gen,.md,.a26">
+                </label>
+            </div>
+        </div>
+
+        <div class="legal-note">
+            Bu platform yalnızca açık kaynaklı emülatör arayüzü sunar; sunucuda hiçbir ticari oyun dosyası barındırılmaz. Seçtiğiniz dosyalar sunucuya yüklenmez, yalnızca kendi tarayıcınızın belleğinde yerel olarak çalıştırılır.
+        </div>
+    </div>
+
+    <div id="player-wrap">
+        <div id="top-bar">
+            <button class="hud-btn" onclick="location.reload()">← Yeni Dosya Seç</button>
+            <button class="hud-btn" id="switch-core-btn" style="display:none;" onclick="switchArcadeCore()">Arcade Core Değiştir (MAME / FBNeo)</button>
+        </div>
+        <div id="game"></div>
+    </div>
+
+    <script>
+        (function() {
+            const allowed = ['geceleriesen.com', 'www.geceleriesen.com'];
+            if (!allowed.includes(window.location.hostname)) {
+                document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;"><h1>Erişim Reddedildi</h1><p style="margin-top:8px;color:#94a3b8;">Bu platform yalnızca geceleriesen.com üzerinde çalışır.</p></div>';
+                throw new Error('Unauthorized domain');
+            }
+
+            let lastFile = null;
+            let currentCore = 'mame2003_plus';
+
+            function detectCore(filename) {
+                const lower = filename.toLowerCase();
+                if (lower.endsWith('.zip')) return 'mame2003_plus';
+                if (lower.endsWith('.nes')) return 'fceumm';
+                if (lower.endsWith('.sfc') || lower.endsWith('.smc')) return 'snes9x';
+                if (lower.endsWith('.gen') || lower.endsWith('.md')) return 'genesis_plus_gx';
+                if (lower.endsWith('.a26')) return 'stella2014';
+                return 'vice_x64sc';
+            }
+
+            function launchFile(file, forcedCore) {
+                if (!file) return;
+                lastFile = file;
+                const selected = document.getElementById('core-select').value;
+                currentCore = forcedCore || (selected === 'auto' ? detectCore(file.name) : selected);
+
+                document.getElementById('lobby').style.display = 'none';
+                document.getElementById('player-wrap').style.display = 'block';
+                document.getElementById('game').innerHTML = '';
+
+                if (file.name.toLowerCase().endsWith('.zip')) {
+                    document.getElementById('switch-core-btn').style.display = 'inline-block';
+                }
+
+                window.EJS_player = '#game';
+                window.EJS_core = currentCore;
+                window.EJS_gameName = file.name;
+                window.EJS_color = '#0ea5e9';
+                window.EJS_startOnLoaded = true;
+                window.EJS_threads = false;
+                window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
+                window.EJS_gameUrl = URL.createObjectURL(file);
+
+                const oldScript = document.getElementById('ejs-loader');
+                if (oldScript) oldScript.remove();
+
+                const script = document.createElement('script');
+                script.id = 'ejs-loader';
+                script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
+                document.body.appendChild(script);
+            }
+
+            window.switchArcadeCore = function() {
+                if (!lastFile) return;
+                const nextCore = currentCore === 'mame2003_plus' ? 'fbneo' : 'mame2003_plus';
+                launchFile(lastFile, nextCore);
+            };
+
+            const romInput = document.getElementById('rom-input');
+            const dropZone = document.getElementById('drop-zone');
+            romInput.addEventListener('change', e => launchFile(e.target.files[0], null));
+            dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+            dropZone.addEventListener('drop', e => {
+                e.preventDefault();
+                dropZone.classList.remove('dragover');
+                launchFile(e.dataTransfer.files[0], null);
+            });
+        })();
+    </script>
+</body>
+</html>
