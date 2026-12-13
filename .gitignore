@@ -2,3 +2,12 @@
 .wrangler/
 .env
 *.log
+*.zip
+*.d64
+*.t64
+*.prg
+*.crt
+*.nes
+*.sfc
+*.gen
+*.a26

@@ -3,67 +3,123 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>geceleriesen.com - Retro Oyun Salonu</title>
+    <title>geceleriesen.com - 90'lar Atari Salonu</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
-        body, html { width: 100%; height: 100%; background: #0b0d13; color: #e2e8f0; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
-        #lobby { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; padding: 36px 20px; overflow-y: auto; }
-        .header { text-align: center; margin-bottom: 24px; max-width: 900px; }
-        .header h1 { font-size: 2rem; letter-spacing: 2px; color: #38bdf8; text-transform: uppercase; }
-        .header p { color: #94a3b8; margin-top: 6px; font-size: 0.95rem; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; width: 100%; max-width: 900px; margin-bottom: 28px; }
-        .card { background: #151923; border: 1px solid #262d3d; border-radius: 12px; padding: 20px; cursor: pointer; transition: all 0.2s ease; display: flex; flex-direction: column; justify-content: space-between; }
-        .card:hover { border-color: #38bdf8; transform: translateY(-3px); box-shadow: 0 8px 24px rgba(56, 189, 248, 0.15); }
-        .badge { display: inline-block; align-self: flex-start; font-size: 0.72rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: rgba(56, 189, 248, 0.12); color: #38bdf8; margin-bottom: 12px; }
-        .title { font-size: 1.15rem; font-weight: 600; color: #f8fafc; margin-bottom: 14px; }
-        .play-btn { background: #0284c7; color: #fff; text-align: center; padding: 10px; border-radius: 8px; font-weight: 600; }
-        .upload-box { width: 100%; max-width: 900px; background: #111622; border: 2px dashed #334155; border-radius: 14px; padding: 22px; text-align: center; transition: 0.2s; }
-        .upload-box.dragover, .upload-box:hover { border-color: #38bdf8; background: #161e2e; }
-        .upload-controls { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center; margin-top: 12px; }
-        select, .file-btn { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 9px 14px; border-radius: 8px; font-size: 0.9rem; cursor: pointer; }
-        .file-btn { background: #0284c7; border-color: #0284c7; font-weight: 600; }
-        #player-wrap { display: none; width: 100vw; height: 100vh; position: relative; background: #000; }
+        body, html { width: 100%; height: 100%; background: #07080c; color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
+        body::before {
+            content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+            background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 1px, transparent 3px);
+        }
+        #arcade-hall {
+            width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;
+            padding: 32px 20px; overflow-y: auto;
+            background: radial-gradient(circle at top, #171c2e 0%, #07080c 70%);
+        }
+        .neon-header { text-align: center; margin-bottom: 28px; }
+        .neon-title {
+            font-size: 2.3rem; font-weight: 900; letter-spacing: 3px; text-transform: uppercase;
+            color: #fff; text-shadow: 0 0 10px #f43f5e, 0 0 25px #f43f5e, 0 0 45px #e11d48;
+        }
+        .neon-sub { color: #94a3b8; margin-top: 8px; font-size: 0.95rem; letter-spacing: 1px; }
+        .cabinets { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; width: 100%; max-width: 960px; margin-bottom: 28px; }
+        .cabinet {
+            background: linear-gradient(180deg, #161b29 0%, #0f131d 100%);
+            border: 2px solid #2a334a; border-radius: 16px; padding: 22px;
+            display: flex; flex-direction: column; justify-content: space-between;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.6); transition: 0.25s;
+        }
+        .cabinet.featured { border-color: #f43f5e; box-shadow: 0 0 25px rgba(244, 63, 94, 0.22); }
+        .cabinet:hover { transform: translateY(-4px); border-color: #38bdf8; }
+        .marquee {
+            background: #090b10; border: 1px solid #334155; border-radius: 8px;
+            padding: 12px; text-align: center; margin-bottom: 16px;
+        }
+        .marquee-tag { font-size: 0.7rem; font-weight: 800; letter-spacing: 1.5px; color: #f43f5e; text-transform: uppercase; }
+        .marquee-name { font-size: 1.3rem; font-weight: 800; color: #f8fafc; margin-top: 4px; }
+        .cab-desc { font-size: 0.88rem; color: #94a3b8; line-height: 1.45; margin-bottom: 18px; }
+        .coin-btn {
+            display: block; width: 100%; text-align: center; padding: 13px; border-radius: 10px;
+            font-weight: 800; font-size: 0.95rem; letter-spacing: 1px; cursor: pointer;
+            text-transform: uppercase; border: none; transition: 0.2s;
+        }
+        .coin-btn.primary { background: linear-gradient(90deg, #e11d48, #f43f5e); color: #fff; box-shadow: 0 4px 15px rgba(244, 63, 94, 0.4); }
+        .coin-btn.primary:hover { filter: brightness(1.12); }
+        .coin-btn.secondary { background: #0284c7; color: #fff; }
+        .coin-btn.secondary:hover { background: #0ea5e9; }
+        .drop-strip {
+            width: 100%; max-width: 960px; background: rgba(15, 23, 42, 0.75);
+            border: 2px dashed #334155; border-radius: 14px; padding: 20px; text-align: center;
+        }
+        .drop-strip.dragover { border-color: #f43f5e; background: rgba(244, 63, 94, 0.08); }
+        .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
+        select { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 9px 14px; border-radius: 8px; font-size: 0.88rem; }
+        #player-wrap { display: none; width: 100vw; height: 100vh; position: relative; background: #000; z-index: 60; }
         #game { width: 100%; height: 100%; }
-        #top-bar { position: fixed; top: 12px; left: 12px; z-index: 9999; display: flex; gap: 8px; }
-        .hud-btn { background: rgba(15, 23, 42, 0.85); color: #f8fafc; border: 1px solid #334155; padding: 7px 12px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 600; }
-        .hud-btn:hover { border-color: #38bdf8; color: #38bdf8; }
+        #top-bar { position: fixed; top: 12px; left: 12px; z-index: 9999; display: flex; gap: 8px; align-items: center; }
+        .hud-btn { background: rgba(15, 23, 42, 0.9); color: #f8fafc; border: 1px solid #475569; padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 700; }
+        .hud-btn:hover { border-color: #f43f5e; color: #f43f5e; }
+        .key-hint { background: rgba(0,0,0,0.75); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 0.78rem; border: 1px solid #334155; }
     </style>
 </head>
 <body>
-    <div id="lobby">
-        <div class="header">
-            <h1>geceleriesen.com</h1>
-            <p>Hazır oyunlardan birini seçin veya kendi C64 / Arcade dosyanızı sürükleyip oynayın</p>
+    <div id="arcade-hall">
+        <div class="neon-header">
+            <div class="neon-title">GECELERIESEN ATARİ SALONU</div>
+            <div class="neon-sub">JETON AT • BAŞLAT • 90'LAR KLASİKLERİ</div>
         </div>
 
-        <div class="grid" id="game-grid"></div>
-
-        <div class="upload-box" id="drop-zone">
-            <strong>Kendi Oyun veya Disk Dosyanızı Yükleyin</strong>
-            <p style="font-size:0.85rem;color:#94a3b8;margin-top:4px;">Desteklenenler: C64 (.d64, .t64, .prg, .crt), Arcade (.zip), NES (.nes), SNES (.sfc), Sega (.gen), Atari (.a26)</p>
-            <div class="upload-controls">
-                <select id="core-select">
-                    <option value="auto">Sistem: Otomatik Algıla</option>
-                    <option value="vice_x64sc">Commodore 64 (VICE)</option>
-                    <option value="mame2003_plus">Arcade (MAME 2003+)</option>
-                    <option value="fbneo">Arcade (FinalBurn Neo)</option>
-                    <option value="fceumm">NES</option>
-                    <option value="snes9x">Super Nintendo (SNES)</option>
-                    <option value="genesis_plus_gx">Sega Mega Drive</option>
-                    <option value="stella2014">Atari 2600</option>
-                </select>
-                <label class="file-btn">
-                    Dosya Seç
-                    <input type="file" id="rom-input" hidden accept=".zip,.d64,.t64,.prg,.crt,.tap,.nes,.sfc,.smc,.gen,.md,.a26">
+        <div class="cabinets">
+            <div class="cabinet featured">
+                <div>
+                    <div class="marquee">
+                        <div class="marquee-tag">1 NUMARALI KABİN • BEAT 'EM UP</div>
+                        <div class="marquee-name">HAGGAR: SON KAVGA</div>
+                    </div>
+                    <p class="cab-desc">Metro City sokaklarını Mad Gear çetesinden temizle. Bilgisayarındaki <b>ffight.zip</b> dosyasını seç, makine otomatik kurulsun.</p>
+                </div>
+                <label class="coin-btn primary">
+                    JETON AT & HAGGAR SEÇ (ffight.zip)
+                    <input type="file" id="haggar-input" hidden accept=".zip">
                 </label>
+            </div>
+
+            <div class="cabinet">
+                <div>
+                    <div class="marquee">
+                        <div class="marquee-tag">2 NUMARALI KABİN • ÇOKLU SİSTEM</div>
+                        <div class="marquee-name">SERBEST ATARİ & C64 KABİNİ</div>
+                    </div>
+                    <p class="cab-desc">Street Fighter, Pang, Cadillacs & Dinosaurs, Metal Slug veya Commodore 64 (.d64 / .prg) kasetini takıp oyna.</p>
+                </div>
+                <label class="coin-btn secondary">
+                    KASET / ROM TAK VE OYNA
+                    <input type="file" id="general-input" hidden accept=".zip,.d64,.t64,.prg,.crt,.tap,.nes,.sfc,.smc,.gen,.md,.a26">
+                </label>
+            </div>
+        </div>
+
+        <div class="drop-strip" id="drop-zone">
+            <strong>Hızlı Başlat:</strong> Herhangi bir <code>.zip</code> (Arcade) veya <code>.d64</code> (C64) dosyasını doğrudan bu alana sürükleyip bırakabilirsin.
+            <div class="controls-row">
+                <select id="core-select">
+                    <option value="auto">Makine: Otomatik Algıla</option>
+                    <option value="mame2003_plus">Atari Makinesi 1 (MAME 2003+)</option>
+                    <option value="fbneo">Atari Makinesi 2 (FinalBurn Neo)</option>
+                    <option value="vice_x64sc">Commodore 64 (VICE)</option>
+                    <option value="fceumm">NES</option>
+                    <option value="snes9x">SNES</option>
+                    <option value="genesis_plus_gx">Sega Mega Drive</option>
+                </select>
             </div>
         </div>
     </div>
 
     <div id="player-wrap">
         <div id="top-bar">
-            <button class="hud-btn" onclick="location.reload()">← Oyun Salonuna Dön</button>
-            <button class="hud-btn" id="switch-core-btn" style="display:none;" onclick="switchArcadeCore()">Arcade Core Değiştir</button>
+            <button class="hud-btn" onclick="location.reload()">← Salona Dön</button>
+            <button class="hud-btn" id="switch-core-btn" style="display:none;" onclick="switchArcadeCore()">Makine Değiştir (MAME / FBNeo)</button>
+            <span class="key-hint">Jeton: <b>5</b> veya <b>Shift</b> | Başlat: <b>1</b> veya <b>Enter</b> | Hareket: <b>Yön Tuşları</b> | Vuruş: <b>Z / X</b></span>
         </div>
         <div id="game"></div>
     </div>
@@ -72,26 +128,12 @@
         (function() {
             const allowed = ['geceleriesen.com', 'www.geceleriesen.com'];
             if (!allowed.includes(window.location.hostname)) {
-                document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;"><h1>Erişim Reddedildi</h1><p style="margin-top:8px;color:#94a3b8;">Bu platform yalnızca geceleriesen.com üzerinde çalışır.</p></div>';
+                document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;"><h1>Erişim Reddedildi</h1><p style="margin-top:8px;color:#94a3b8;">Bu atari salonu yalnızca geceleriesen.com üzerinde açıktır.</p></div>';
                 throw new Error('Unauthorized domain');
             }
 
             let lastFile = null;
-            let currentCore = 'vice_x64sc';
-
-            fetch('/games.json?v=' + Date.now())
-                .then(res => res.json())
-                .then(data => {
-                    const games = Array.isArray(data) ? data : [];
-                    const grid = document.getElementById('game-grid');
-                    games.forEach(game => {
-                        const card = document.createElement('div');
-                        card.className = 'card';
-                        card.innerHTML = `<div><span class="badge">${game.system}</span><div class="title">${game.title}</div></div><div class="play-btn">Oyna</div>`;
-                        card.onclick = () => launchGame(game.title, game.core, window.location.origin + game.url, false);
-                        grid.appendChild(card);
-                    });
-                });
+            let currentCore = 'mame2003_plus';
 
             function detectCore(filename) {
                 const lower = filename.toLowerCase();
@@ -103,24 +145,28 @@
                 return 'vice_x64sc';
             }
 
-            function launchGame(title, core, url, isZip) {
-                currentCore = core;
-                document.getElementById('lobby').style.display = 'none';
+            function insertCoinAndStart(file, forcedCore, customTitle) {
+                if (!file) return;
+                lastFile = file;
+                const selected = document.getElementById('core-select').value;
+                currentCore = forcedCore || (selected === 'auto' ? detectCore(file.name) : selected);
+
+                document.getElementById('arcade-hall').style.display = 'none';
                 document.getElementById('player-wrap').style.display = 'block';
                 document.getElementById('game').innerHTML = '';
 
-                if (isZip) {
+                if (file.name.toLowerCase().endsWith('.zip')) {
                     document.getElementById('switch-core-btn').style.display = 'inline-block';
                 }
 
                 window.EJS_player = '#game';
-                window.EJS_core = core;
-                window.EJS_gameName = title;
-                window.EJS_color = '#0ea5e9';
+                window.EJS_core = currentCore;
+                window.EJS_gameName = customTitle || file.name;
+                window.EJS_color = '#f43f5e';
                 window.EJS_startOnLoaded = true;
                 window.EJS_threads = false;
                 window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
-                window.EJS_gameUrl = url;
+                window.EJS_gameUrl = URL.createObjectURL(file);
 
                 const oldScript = document.getElementById('ejs-loader');
                 if (oldScript) oldScript.remove();
@@ -131,29 +177,27 @@
                 document.body.appendChild(script);
             }
 
-            function handleUserFile(file) {
-                if (!file) return;
-                lastFile = file;
-                const selected = document.getElementById('core-select').value;
-                const core = selected === 'auto' ? detectCore(file.name) : selected;
-                launchGame(file.name, core, URL.createObjectURL(file), file.name.toLowerCase().endsWith('.zip'));
-            }
-
             window.switchArcadeCore = function() {
                 if (!lastFile) return;
                 const nextCore = currentCore === 'mame2003_plus' ? 'fbneo' : 'mame2003_plus';
-                launchGame(lastFile.name, nextCore, URL.createObjectURL(lastFile), true);
+                insertCoinAndStart(lastFile, nextCore, null);
             };
 
-            const romInput = document.getElementById('rom-input');
+            document.getElementById('haggar-input').addEventListener('change', e => {
+                insertCoinAndStart(e.target.files[0], 'mame2003_plus', 'Haggar: Son Kavga');
+            });
+
+            document.getElementById('general-input').addEventListener('change', e => {
+                insertCoinAndStart(e.target.files[0], null, null);
+            });
+
             const dropZone = document.getElementById('drop-zone');
-            romInput.addEventListener('change', e => handleUserFile(e.target.files[0]));
             dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
             dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
             dropZone.addEventListener('drop', e => {
                 e.preventDefault();
                 dropZone.classList.remove('dragover');
-                handleUserFile(e.dataTransfer.files[0]);
+                insertCoinAndStart(e.dataTransfer.files[0], null, null);
             });
         })();
     </script>
