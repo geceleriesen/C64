@@ -1,0 +1,221 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Balon Avcısı - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #050608; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #0f172a; border: 3px solid #38bdf8; border-radius: 10px; box-shadow: 0 0 35px rgba(56, 189, 248, 0.35); max-width: 96vw; max-height: 78vh; }
+        .hud { width: 800px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; }
+        .btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.85rem; }
+        .btn:hover { border-color: #38bdf8; color: #38bdf8; }
+        .controls { margin-top: 10px; color: #94a3b8; font-size: 0.85rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info">BÖLÜM: 1 | SKOR: 0 | CAN: 3</div>
+        <button class="btn" onclick="resetGame()">YENİDEN BAŞLAT</button>
+    </div>
+    <canvas id="c" width="800" height="450"></canvas>
+    <div class="controls">Hareket: <b>Sol / Sağ Yön Tuşları</b> | Zıpkın At: <b>Z</b> veya <b>Space</b></div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const keys = {};
+        window.addEventListener('keydown', e => keys[e.code] = true);
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        let player, harpoons, balls, particles, level, score, lives, gameOver, invuln;
+
+        function resetGame() {
+            level = 1;
+            score = 0;
+            lives = 3;
+            gameOver = false;
+            startLevel(level);
+        }
+
+        function startLevel(lvl) {
+            player = { x: 382, y: 400, w: 36, h: 48, speed: 5.2 };
+            harpoons = [];
+            balls = [];
+            particles = [];
+            invuln = 60;
+
+            const count = Math.min(4, 1 + Math.floor((lvl + 1) / 2));
+            for (let i = 0; i < count; i++) {
+                balls.push({
+                    x: 160 + i * 200,
+                    y: 110,
+                    vx: (i % 2 === 0 ? 1 : -1) * (2.4 + lvl * 0.15),
+                    vy: 0,
+                    r: 36,
+                    tier: 3,
+                    color: '#f43f5e'
+                });
+            }
+        }
+
+        function burst(x, y, color) {
+            for (let i = 0; i < 12; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 8,
+                    vy: (Math.random() - 0.5) * 8,
+                    life: 18,
+                    color
+                });
+            }
+        }
+
+        function update() {
+            if (gameOver) return;
+            if (invuln > 0) invuln--;
+
+            if (keys['ArrowLeft']) player.x -= player.speed;
+            if (keys['ArrowRight']) player.x += player.speed;
+            player.x = Math.max(10, Math.min(790 - player.w, player.x));
+
+            if ((keys['KeyZ'] || keys['Space']) && harpoons.length < 2) {
+                if (harpoons.length === 0 || harpoons[harpoons.length - 1].y < 320) {
+                    harpoons.push({ x: player.x + player.w / 2, y: 448 });
+                }
+            }
+
+            harpoons.forEach(h => h.y -= 9.5);
+            harpoons = harpoons.filter(h => h.y > 0);
+
+            const tierColors = { 3: '#f43f5e', 2: '#facc15', 1: '#38bdf8' };
+            const tierRadius = { 3: 36, 2: 23, 1: 13 };
+            const tierBounce = { 3: -10.8, 2: -9.2, 1: -7.6 };
+
+            let newBalls = [];
+            balls.forEach(b => {
+                b.vy += 0.26;
+                b.x += b.vx;
+                b.y += b.vy;
+
+                if (b.x - b.r < 0) { b.x = b.r; b.vx = Math.abs(b.vx); }
+                if (b.x + b.r > 800) { b.x = 800 - b.r; b.vx = -Math.abs(b.vx); }
+                if (b.y + b.r > 448) { b.y = 448 - b.r; b.vy = tierBounce[b.tier]; }
+
+                let hit = false;
+                for (let i = harpoons.length - 1; i >= 0; i--) {
+                    const h = harpoons[i];
+                    if (Math.abs(h.x - b.x) < b.r + 4 && h.y <= b.y + b.r) {
+                        harpoons.splice(i, 1);
+                        hit = true;
+                        score += (4 - b.tier) * 100;
+                        burst(b.x, b.y, b.color);
+
+                        if (b.tier > 1) {
+                            const nextTier = b.tier - 1;
+                            newBalls.push(
+                                { x: b.x - 10, y: b.y, vx: -Math.abs(b.vx) - 0.3, vy: -6.5, r: tierRadius[nextTier], tier: nextTier, color: tierColors[nextTier] },
+                                { x: b.x + 10, y: b.y, vx: Math.abs(b.vx) + 0.3, vy: -6.5, r: tierRadius[nextTier], tier: nextTier, color: tierColors[nextTier] }
+                            );
+                        }
+                        break;
+                    }
+                }
+
+                if (!hit) {
+                    newBalls.push(b);
+                    const cx = Math.max(player.x, Math.min(b.x, player.x + player.w));
+                    const cy = Math.max(player.y, Math.min(b.y, player.y + player.h));
+                    if (Math.hypot(b.x - cx, b.y - cy) < b.r - 3 && invuln === 0) {
+                        lives--;
+                        invuln = 90;
+                        burst(player.x + 18, player.y + 24, '#fff');
+                        if (lives <= 0) gameOver = true;
+                    }
+                }
+            });
+
+            balls = newBalls;
+            if (balls.length === 0) {
+                level++;
+                startLevel(level);
+            }
+
+            particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life--; });
+            particles = particles.filter(p => p.life > 0);
+            document.getElementById('stage-info').textContent = `BÖLÜM: ${level} | SKOR: ${score} | CAN: ${lives}`;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#0b1120';
+            ctx.fillRect(0, 0, 800, 450);
+
+            // Zemin çizgisi
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, 446, 800, 4);
+
+            // Zıpkınlar
+            harpoons.forEach(h => {
+                ctx.strokeStyle = '#38bdf8';
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.moveTo(h.x, 448);
+                ctx.lineTo(h.x, h.y);
+                ctx.stroke();
+
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.moveTo(h.x, h.y - 8);
+                ctx.lineTo(h.x - 5, h.y + 4);
+                ctx.lineTo(h.x + 5, h.y + 4);
+                ctx.fill();
+            });
+
+            // Oyuncu
+            if (invuln % 6 < 3) {
+                ctx.fillStyle = '#22c55e';
+                ctx.fillRect(player.x, player.y + 14, player.w, player.h - 14);
+                ctx.fillStyle = '#facc15';
+                ctx.fillRect(player.x + 4, player.y, player.w - 8, 14);
+            }
+
+            // Balonlar
+            balls.forEach(b => {
+                ctx.fillStyle = b.color;
+                ctx.beginPath();
+                ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = 'rgba(255,255,255,0.35)';
+                ctx.beginPath();
+                ctx.arc(b.x - b.r * 0.3, b.y - b.r * 0.3, b.r * 0.25, 0, Math.PI * 2);
+                ctx.fill();
+            });
+
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, 4, 4);
+            });
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.78)';
+                ctx.fillRect(0, 0, 800, 450);
+                ctx.fillStyle = '#38bdf8';
+                ctx.font = '900 44px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('OYUN BİTTİ', 400, 210);
+                ctx.fillStyle = '#fff';
+                ctx.font = '700 18px sans-serif';
+                ctx.fillText(`SKORUN: ${score} — TEKRAR OYNAMAK İÇİN YENİDEN BAŞLAT`, 400, 250);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        resetGame();
+        loop();
+    </script>
+</body>
+</html>
