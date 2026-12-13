@@ -110,21 +110,24 @@
                     renderCabinets();
                 });
 
-            function renderCabinets() {
+                        function renderCabinets() {
                 const q = document.getElementById('search').value.toLowerCase();
                 const container = document.getElementById('cabinets');
                 container.innerHTML = '';
 
-                const filtered = allGames.filter(g => {
+                const builtIn = [{
+                    title: 'METRO CITY KAVGASI (HAZIR KABİN)',
+                    system: '90s Beat Em Up',
+                    category: 'Arcade',
+                    directUrl: '/metrocity.html'
+                }];
+
+                const combined = [...builtIn, ...allGames];
+                const filtered = combined.filter(g => {
                     const matchCat = activeCat === 'ALL' || g.category === activeCat;
                     const matchSearch = g.title.toLowerCase().includes(q) || g.system.toLowerCase().includes(q);
                     return matchCat && matchSearch;
                 });
-
-                if (filtered.length === 0) {
-                    container.innerHTML = '<div class="empty-msg">Bu kategoride henüz yüklü oyun bulunmuyor.</div>';
-                    return;
-                }
 
                 filtered.forEach((g, idx) => {
                     const cab = document.createElement('div');
@@ -136,7 +139,7 @@
                         </div>
                         <div class="coin-btn">JETON AT VE OYNA</div>
                     `;
-                    cab.onclick = () => startGame(g, null);
+                    cab.onclick = () => g.directUrl ? (window.location.href = g.directUrl) : startGame(g, null);
                     container.appendChild(cab);
                 });
             }
@@ -189,3 +192,4 @@
     </script>
 </body>
 </html>
+

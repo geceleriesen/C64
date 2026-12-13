@@ -1,0 +1,231 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metro City Kavgası - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #050608; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #141824; border: 3px solid #f43f5e; border-radius: 10px; box-shadow: 0 0 35px rgba(244, 63, 94, 0.35); max-width: 96vw; max-height: 78vh; }
+        .hud { width: 800px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; }
+        .btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 6px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.85rem; }
+        .btn:hover { border-color: #f43f5e; color: #f43f5e; }
+        .controls { margin-top: 10px; color: #94a3b8; font-size: 0.85rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info">DALGA: 1 | SKOR: 0</div>
+        <button class="btn" onclick="resetGame()">YENİDEN BAŞLAT</button>
+    </div>
+    <canvas id="c" width="800" height="450"></canvas>
+    <div class="controls">Hareket: <b>Yön Tuşları</b> | Yumruk / Kombo: <b>Z</b> | Zıplama: <b>X</b> | Özel Döner Tekme: <b>Space</b></div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const keys = {};
+        window.addEventListener('keydown', e => keys[e.code] = true);
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        let player, enemies, particles, wave, score, gameOver, hitStop;
+
+        function resetGame() {
+            player = { x: 140, y: 310, z: 0, vz: 0, w: 38, h: 74, hp: 100, maxHp: 100, dir: 1, atkTimer: 0, combo: 0, invuln: 0 };
+            enemies = [];
+            particles = [];
+            wave = 1;
+            score = 0;
+            gameOver = false;
+            hitStop = 0;
+            spawnWave(wave);
+        }
+
+        function spawnWave(w) {
+            const count = 2 + w;
+            for (let i = 0; i < count; i++) {
+                const isBoss = (w % 3 === 0 && i === count - 1);
+                enemies.push({
+                    x: 820 + i * 90,
+                    y: 255 + Math.random() * 145,
+                    w: isBoss ? 52 : 36,
+                    h: isBoss ? 92 : 72,
+                    hp: isBoss ? 140 + w * 20 : 35 + w * 10,
+                    maxHp: isBoss ? 140 + w * 20 : 35 + w * 10,
+                    speed: isBoss ? 1.5 : 1.8 + Math.random() * 0.7,
+                    cooldown: 0,
+                    hurt: 0,
+                    boss: isBoss
+                });
+            }
+        }
+
+        function addHitParticles(x, y, color) {
+            for (let i = 0; i < 10; i++) {
+                particles.push({
+                    x, y,
+                    vx: (Math.random() - 0.5) * 9,
+                    vy: (Math.random() - 0.5) * 9,
+                    life: 16,
+                    color
+                });
+            }
+        }
+
+        function update() {
+            if (gameOver) return;
+            if (hitStop > 0) { hitStop--; return; }
+
+            const speed = 3.6;
+            if (keys['ArrowLeft']) { player.x -= speed; player.dir = -1; }
+            if (keys['ArrowRight']) { player.x += speed; player.dir = 1; }
+            if (keys['ArrowUp']) player.y -= speed * 0.75;
+            if (keys['ArrowDown']) player.y += speed * 0.75;
+
+            player.x = Math.max(30, Math.min(770, player.x));
+            player.y = Math.max(245, Math.min(425, player.y));
+
+            if (keys['KeyX'] && player.z === 0) player.vz = 9.5;
+            if (player.z > 0 || player.vz !== 0) {
+                player.z += player.vz;
+                player.vz -= 0.55;
+                if (player.z <= 0) { player.z = 0; player.vz = 0; }
+            }
+
+            if (player.invuln > 0) player.invuln--;
+            if (player.atkTimer > 0) player.atkTimer--;
+
+            if ((keys['KeyZ'] || keys['Space']) && player.atkTimer === 0) {
+                const isSpecial = !!keys['Space'];
+                player.atkTimer = isSpecial ? 22 : 13;
+                player.combo = (player.combo % 3) + 1;
+                const reach = isSpecial ? 78 : 58;
+                const dmg = isSpecial ? 26 : (player.combo === 3 ? 22 : 12);
+
+                enemies.forEach(en => {
+                    const dx = en.x - player.x;
+                    const dy = Math.abs(en.y - player.y);
+                    const inFront = isSpecial ? Math.abs(dx) < reach : (dx * player.dir > -10 && Math.abs(dx) < reach);
+                    if (inFront && dy < 28) {
+                        en.hp -= dmg;
+                        en.hurt = 8;
+                        en.x += (dx >= 0 ? 1 : -1) * (isSpecial ? 28 : 14);
+                        hitStop = 3;
+                        score += dmg * 10;
+                        addHitParticles(en.x, en.y - 40, isSpecial ? '#38bdf8' : '#facc15');
+                    }
+                });
+            }
+
+            enemies.forEach(en => {
+                if (en.hurt > 0) en.hurt--;
+                if (en.cooldown > 0) en.cooldown--;
+                const dx = player.x - en.x;
+                const dy = player.y - en.y;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > 44) {
+                    en.x += (dx / dist) * en.speed;
+                    en.y += (dy / dist) * en.speed * 0.7;
+                } else if (en.cooldown === 0 && player.z < 20 && player.invuln === 0) {
+                    player.hp -= en.boss ? 14 : 8;
+                    player.invuln = 28;
+                    en.cooldown = 55;
+                    addHitParticles(player.x, player.y - 40, '#f43f5e');
+                    if (player.hp <= 0) { player.hp = 0; gameOver = true; }
+                }
+            });
+
+            enemies = enemies.filter(en => en.hp > 0);
+            if (enemies.length === 0) {
+                wave++;
+                player.hp = Math.min(player.maxHp, player.hp + 25);
+                spawnWave(wave);
+            }
+
+            particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life--; });
+            particles = particles.filter(p => p.life > 0);
+            document.getElementById('stage-info').textContent = `DALGA: ${wave} | SKOR: ${score}`;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#0f131f';
+            ctx.fillRect(0, 0, 800, 235);
+            ctx.fillStyle = '#1e2538';
+            ctx.fillRect(0, 235, 800, 215);
+            ctx.fillStyle = '#facc15';
+            for (let x = 20; x < 800; x += 90) ctx.fillRect(x, 335, 45, 5);
+
+            // Neon arka plan tabelası
+            ctx.fillStyle = '#f43f5e';
+            ctx.font = '900 22px sans-serif';
+            ctx.fillText('METRO CITY • GECELERIESEN', 26, 48);
+
+            const renderList = [
+                { type: 'player', y: player.y, obj: player },
+                ...enemies.map(e => ({ type: 'enemy', y: e.y, obj: e }))
+            ].sort((a, b) => a.y - b.y);
+
+            renderList.forEach(item => {
+                const o = item.obj;
+                ctx.fillStyle = 'rgba(0,0,0,0.45)';
+                ctx.beginPath();
+                ctx.ellipse(o.x, o.y, o.w * 0.55, 10, 0, 0, Math.PI * 2);
+                ctx.fill();
+
+                if (item.type === 'player') {
+                    const py = o.y - o.z;
+                    ctx.fillStyle = (o.invuln % 4 > 1) ? '#fff' : '#38bdf8';
+                    ctx.fillRect(o.x - o.w / 2, py - o.h, o.w, o.h);
+                    // Kırmızı saç bandı
+                    ctx.fillStyle = '#f43f5e';
+                    ctx.fillRect(o.x - o.w / 2, py - o.h + 10, o.w, 7);
+                    // Yumruk efekti
+                    if (o.atkTimer > 4) {
+                        ctx.fillStyle = '#facc15';
+                        ctx.fillRect(o.x + (o.dir * 20), py - o.h + 24, o.dir * 34, 14);
+                    }
+                } else {
+                    ctx.fillStyle = o.hurt > 0 ? '#fff' : (o.boss ? '#a855f7' : '#ef4444');
+                    ctx.fillRect(o.x - o.w / 2, o.y - o.h, o.w, o.h);
+                    // Düşman can barı
+                    ctx.fillStyle = '#000';
+                    ctx.fillRect(o.x - 22, o.y - o.h - 12, 44, 5);
+                    ctx.fillStyle = '#22c55e';
+                    ctx.fillRect(o.x - 22, o.y - o.h - 12, 44 * (o.hp / o.maxHp), 5);
+                }
+            });
+
+            particles.forEach(p => {
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x, p.y, 5, 5);
+            });
+
+            // Oyuncu Can Barı
+            ctx.fillStyle = '#090b10';
+            ctx.fillRect(24, 65, 224, 18);
+            ctx.fillStyle = player.hp > 30 ? '#22c55e' : '#f43f5e';
+            ctx.fillRect(26, 67, 220 * (player.hp / player.maxHp), 14);
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.75)';
+                ctx.fillRect(0, 0, 800, 450);
+                ctx.fillStyle = '#f43f5e';
+                ctx.font = '900 44px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('OYUN BİTTİ', 400, 210);
+                ctx.fillStyle = '#fff';
+                ctx.font = '700 18px sans-serif';
+                ctx.fillText(`TOPLAM SKOR: ${score} — YENİDEN BAŞLAT'A BAS`, 400, 250);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        resetGame();
+        loop();
+    </script>
+</body>
+</html>
