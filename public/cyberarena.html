@@ -1,0 +1,205 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyber Arena 1v1 HD - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #040508; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #0f172a; border: 3px solid #facc15; border-radius: 14px; box-shadow: 0 0 55px rgba(250, 204, 21, 0.3); width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
+        .hud { width: 1280px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; }
+        .btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
+        .btn:hover { border-color: #facc15; color: #facc15; }
+        .controls { margin-top: 10px; color: #94a3b8; font-size: 0.9rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info" style="font-size:1.05rem;">RAUNT: 1 | GALİBİYET: 0</div>
+        <button class="btn" onclick="resetMatch()">YENİDEN BAŞLAT</button>
+    </div>
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="controls">Hareket & Zıpla: <b>Yön Tuşları</b> | Yumruk: <b>Z</b> | Tekme: <b>X</b> | Enerji Topu: <b>Space</b></div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const keys = {};
+        window.addEventListener('keydown', e => { keys[e.code] = true; initAudio(); });
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        let audioCtx = null;
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function sfx(freq, type, dur) {
+            if (!audioCtx) return;
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            o.frequency.exponentialRampToValueAtTime(50, audioCtx.currentTime + dur);
+            g.gain.setValueAtTime(0.13, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+        }
+
+        let p1, cpu, fireballs, sparks, round, wins, roundOver, msg;
+
+        function resetMatch() { round = 1; wins = 0; startRound(); }
+
+        function startRound() {
+            p1 = { x: 320, y: 625, vy: 0, hp: 100, dir: 1, atk: 0, type: '', cd: 0, hurt: 0, color: '#38bdf8' };
+            cpu = { x: 960, y: 625, vy: 0, hp: 100, dir: -1, atk: 0, type: '', cd: 0, hurt: 0, color: '#f43f5e' };
+            fireballs = []; sparks = []; roundOver = false; msg = '';
+        }
+
+        function addSparks(x, y, c) {
+            for (let i = 0; i < 18; i++) sparks.push({ x, y, vx: (Math.random() - 0.5) * 16, vy: (Math.random() - 0.5) * 16, life: 20, c });
+        }
+
+        function triggerMove(f, moveType) {
+            if (f.cd > 0) return;
+            f.type = moveType;
+            if (moveType === 'punch') { f.atk = 10; f.cd = 16; sfx(300, 'square', 0.08); }
+            if (moveType === 'kick') { f.atk = 14; f.cd = 22; sfx(210, 'sawtooth', 0.11); }
+            if (moveType === 'fire') {
+                f.atk = 16; f.cd = 42; sfx(460, 'sine', 0.22);
+                fireballs.push({ x: f.x + f.dir * 52, y: f.y - 82, vx: f.dir * 11.5, owner: f, color: f.color });
+            }
+        }
+
+        function updateFighter(f, opp) {
+            if (f.cd > 0) f.cd--;
+            if (f.atk > 0) f.atk--;
+            if (f.hurt > 0) f.hurt--;
+            f.dir = opp.x >= f.x ? 1 : -1;
+
+            f.y += f.vy;
+            if (f.y < 625) f.vy += 0.95;
+            else { f.y = 625; f.vy = 0; }
+
+            if (f.atk === 7 && (f.type === 'punch' || f.type === 'kick')) {
+                const reach = f.type === 'kick' ? 128 : 98;
+                const dmg = f.type === 'kick' ? 14 : 9;
+                if (Math.abs(opp.x - f.x) < reach && Math.abs(opp.y - f.y) < 68) {
+                    opp.hp = Math.max(0, opp.hp - dmg);
+                    opp.hurt = 8; opp.x += f.dir * 34;
+                    sfx(110, 'square', 0.15);
+                    addSparks((f.x + opp.x) / 2, opp.y - 85, '#facc15');
+                }
+            }
+        }
+
+        function update() {
+            if (roundOver) return;
+
+            if (keys['ArrowLeft']) p1.x -= 6.8;
+            if (keys['ArrowRight']) p1.x += 6.8;
+            if (keys['ArrowUp'] && p1.y >= 625) p1.vy = -19.5;
+            if (keys['KeyZ']) triggerMove(p1, 'punch');
+            if (keys['KeyX']) triggerMove(p1, 'kick');
+            if (keys['Space']) triggerMove(p1, 'fire');
+
+            const dist = Math.abs(cpu.x - p1.x);
+            if (dist > 110) {
+                cpu.x += (p1.x > cpu.x ? 1 : -1) * (4.1 + round * 0.35);
+                if (Math.random() < 0.025) triggerMove(cpu, 'fire');
+            } else {
+                if (Math.random() < 0.08) triggerMove(cpu, Math.random() < 0.5 ? 'punch' : 'kick');
+            }
+
+            p1.x = Math.max(65, Math.min(1215, p1.x));
+            cpu.x = Math.max(65, Math.min(1215, cpu.x));
+
+            updateFighter(p1, cpu);
+            updateFighter(cpu, p1);
+
+            fireballs.forEach(fb => fb.x += fb.vx);
+            fireballs = fireballs.filter(fb => {
+                if (fb.x < 0 || fb.x > 1280) return false;
+                const target = fb.owner === p1 ? cpu : p1;
+                if (Math.abs(fb.x - target.x) < 42 && Math.abs(fb.y - (target.y - 70)) < 68) {
+                    target.hp = Math.max(0, target.hp - 16);
+                    target.hurt = 10; target.x += (fb.vx > 0 ? 1 : -1) * 38;
+                    sfx(95, 'sawtooth', 0.2); addSparks(fb.x, fb.y, fb.color);
+                    return false;
+                }
+                return true;
+            });
+
+            sparks.forEach(s => { s.x += s.vx; s.y += s.vy; s.life--; });
+            sparks = sparks.filter(s => s.life > 0);
+
+            if (p1.hp <= 0 || cpu.hp <= 0) {
+                roundOver = true;
+                if (cpu.hp <= 0) {
+                    wins++; msg = 'KAZANDIN! SONRAKİ RAUNT...'; sfx(620, 'triangle', 0.3);
+                    setTimeout(() => { round++; startRound(); }, 1800);
+                } else {
+                    msg = 'NAKAVT OLDUN! YENİDEN BAŞLAT'; sfx(80, 'sawtooth', 0.35);
+                }
+            }
+            document.getElementById('stage-info').textContent = `RAUNT: ${round} | GALİBİYET: ${wins}`;
+        }
+
+        function drawChar(f) {
+            ctx.save();
+            ctx.translate(f.x, f.y);
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
+            ctx.beginPath(); ctx.ellipse(0, 0, 40, 12, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.scale(f.dir * 1.5, 1.5);
+
+            ctx.fillStyle = f.hurt > 0 ? '#fff' : '#1e293b';
+            ctx.fillRect(-14, -40, 11, 40);
+            if (f.atk > 4 && f.type === 'kick') {
+                ctx.fillStyle = f.color; ctx.fillRect(4, -48, 48, 13);
+            } else {
+                ctx.fillRect(4, -40, 11, 40);
+            }
+
+            ctx.fillStyle = f.hurt > 0 ? '#fff' : f.color;
+            ctx.fillRect(-16, -80, 32, 42);
+            ctx.fillStyle = f.hurt > 0 ? '#fff' : '#fed7aa';
+            ctx.fillRect(-11, -102, 22, 20);
+            ctx.fillStyle = '#facc15'; ctx.fillRect(-12, -106, 24, 6);
+
+            if (f.atk > 4 && f.type === 'punch') {
+                ctx.fillStyle = '#facc15'; ctx.fillRect(14, -74, 36, 13);
+            }
+            ctx.restore();
+        }
+
+        function draw() {
+            const g = ctx.createLinearGradient(0, 0, 0, 720);
+            g.addColorStop(0, '#1e1b4b'); g.addColorStop(1, '#090d16');
+            ctx.fillStyle = g; ctx.fillRect(0, 0, 1280, 720);
+
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 625, 1280, 95);
+            ctx.fillStyle = '#facc15'; ctx.fillRect(0, 622, 1280, 6);
+
+            ctx.fillStyle = '#000'; ctx.fillRect(48, 36, 500, 30); ctx.fillRect(732, 36, 500, 30);
+            ctx.fillStyle = '#38bdf8'; ctx.fillRect(52, 40, 492 * (p1.hp / 100), 22);
+            ctx.fillStyle = '#f43f5e'; ctx.fillRect(736 + 492 * (1 - cpu.hp / 100), 40, 492 * (cpu.hp / 100), 22);
+            ctx.fillStyle = '#facc15'; ctx.font = '900 32px sans-serif'; ctx.fillText('KO', 616, 62);
+
+            drawChar(p1); drawChar(cpu);
+
+            fireballs.forEach(fb => {
+                ctx.shadowColor = fb.color; ctx.shadowBlur = 24;
+                ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(fb.x, fb.y, 21, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+            });
+
+            sparks.forEach(s => { ctx.fillStyle = s.c; ctx.fillRect(s.x, s.y, 7, 7); });
+
+            if (roundOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.75)'; ctx.fillRect(0, 270, 1280, 140);
+                ctx.fillStyle = '#facc15'; ctx.font = '900 48px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText(msg, 640, 355); ctx.textAlign = 'left';
+            }
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        resetMatch(); loop();
+    </script>
+</body>
+</html>
