@@ -1,0 +1,197 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Bloklar HD - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #040508; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #070a14; border: 3px solid #38bdf8; border-radius: 14px; box-shadow: 0 0 55px rgba(56, 189, 248, 0.35); width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
+        .hud { width: 1280px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; }
+        .btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
+        .btn:hover { border-color: #38bdf8; color: #38bdf8; }
+        .controls { margin-top: 10px; color: #94a3b8; font-size: 0.9rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info" style="font-size:1.05rem;">SEVİYE: 1 | SKOR: 0 | SATIR: 0</div>
+        <button class="btn" onclick="resetGame()">YENİDEN BAŞLAT</button>
+    </div>
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="controls">Sağ / Sol: <b>Yön Tuşları</b> | Döndür: <b>Yukarı Ok / Z</b> | Hızlı İndir: <b>Aşağı Ok</b> | Anında Bırak: <b>Space</b></div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const COLS = 10, ROWS = 20, BS = 33, BX = 475, BY = 30;
+        const shapes = [
+            [[1,1,1,1]],
+            [[2,2],[2,2]],
+            [[0,3,0],[3,3,3]],
+            [[4,0,0],[4,4,4]],
+            [[0,0,5],[5,5,5]],
+            [[0,6,6],[6,6,0]],
+            [[7,7,0],[0,7,7]]
+        ];
+        const colors = ['#000','#38bdf8','#facc15','#a855f7','#f97316','#3b82f6','#22c55e','#f43f5e'];
+
+        let audioCtx = null;
+        function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+        function sfx(freq, type, dur) {
+            if (!audioCtx) return;
+            const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+            o.type = type; o.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+            o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + dur);
+        }
+
+        let board, cur, nextPiece, score, lines, level, gameOver, dropTimer, lastTime;
+
+        function randPiece() {
+            const id = Math.floor(Math.random() * shapes.length);
+            const m = shapes[id].map(r => [...r]);
+            return { m, x: Math.floor((COLS - m[0].length) / 2), y: 0 };
+        }
+
+        function resetGame() {
+            board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+            score = 0; lines = 0; level = 1; gameOver = false; dropTimer = 0; lastTime = 0;
+            nextPiece = randPiece();
+            spawnPiece();
+        }
+
+        function spawnPiece() {
+            cur = nextPiece;
+            nextPiece = randPiece();
+            if (collide(cur.m, cur.x, cur.y)) gameOver = true;
+        }
+
+        function collide(m, ox, oy) {
+            for (let r = 0; r < m.length; r++) {
+                for (let c = 0; c < m[r].length; c++) {
+                    if (!m[r][c]) continue;
+                    const nx = ox + c, ny = oy + r;
+                    if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+                    if (ny >= 0 && board[ny][nx]) return true;
+                }
+            }
+            return false;
+        }
+
+        function rotate(m) {
+            return m[0].map((_, i) => m.map(row => row[i]).reverse());
+        }
+
+        function merge() {
+            cur.m.forEach((row, r) => row.forEach((v, c) => { if (v && cur.y + r >= 0) board[cur.y + r][cur.x + c] = v; }));
+            let cleared = 0;
+            for (let r = ROWS - 1; r >= 0; r--) {
+                if (board[r].every(v => v !== 0)) {
+                    board.splice(r, 1);
+                    board.unshift(Array(COLS).fill(0));
+                    cleared++; r++;
+                }
+            }
+            if (cleared > 0) {
+                lines += cleared;
+                score += [0, 100, 300, 500, 800][cleared] * level;
+                level = 1 + Math.floor(lines / 10);
+                sfx(580 + cleared * 90, 'triangle', 0.22);
+            } else {
+                sfx(180, 'square', 0.06);
+            }
+            spawnPiece();
+        }
+
+        window.addEventListener('keydown', e => {
+            initAudio();
+            if (gameOver) return;
+            if (e.code === 'ArrowLeft' && !collide(cur.m, cur.x - 1, cur.y)) { cur.x--; sfx(260, 'square', 0.04); }
+            if (e.code === 'ArrowRight' && !collide(cur.m, cur.x + 1, cur.y)) { cur.x++; sfx(260, 'square', 0.04); }
+            if (e.code === 'ArrowDown' && !collide(cur.m, cur.x, cur.y + 1)) { cur.y++; score += 1; }
+            if (e.code === 'ArrowUp' || e.code === 'KeyZ') {
+                const rot = rotate(cur.m);
+                if (!collide(rot, cur.x, cur.y)) { cur.m = rot; sfx(380, 'triangle', 0.06); }
+            }
+            if (e.code === 'Space') {
+                while (!collide(cur.m, cur.x, cur.y + 1)) { cur.y++; score += 2; }
+                merge();
+            }
+        });
+
+        function drawBlock(x, y, val, alpha = 1) {
+            ctx.globalAlpha = alpha;
+            ctx.fillStyle = colors[val];
+            ctx.fillRect(x + 1, y + 1, BS - 2, BS - 2);
+            ctx.fillStyle = 'rgba(255,255,255,0.28)';
+            ctx.fillRect(x + 2, y + 2, BS - 4, 6);
+            ctx.globalAlpha = 1;
+        }
+
+        function draw(ts = 0) {
+            const dt = ts - lastTime; lastTime = ts;
+            if (!gameOver) {
+                dropTimer += dt;
+                const interval = Math.max(110, 650 - (level - 1) * 55);
+                if (dropTimer > interval) {
+                    dropTimer = 0;
+                    if (!collide(cur.m, cur.x, cur.y + 1)) cur.y++;
+                    else merge();
+                }
+            }
+
+            ctx.fillStyle = '#070a14'; ctx.fillRect(0, 0, 1280, 720);
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+            ctx.strokeRect(BX - 3, BY - 3, COLS * BS + 6, ROWS * BS + 6);
+
+            // Izgara
+            ctx.strokeStyle = 'rgba(56, 189, 248, 0.07)'; ctx.lineWidth = 1;
+            for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) ctx.strokeRect(BX + c * BS, BY + r * BS, BS, BS);
+
+            board.forEach((row, r) => row.forEach((v, c) => { if (v) drawBlock(BX + c * BS, BY + r * BS, v); }));
+
+            // Hayalet düşüş gölgesi
+            let gy = cur.y;
+            while (!collide(cur.m, cur.x, gy + 1)) gy++;
+            cur.m.forEach((row, r) => row.forEach((v, c) => { if (v) drawBlock(BX + (cur.x + c) * BS, BY + (gy + r) * BS, v, 0.22); }));
+            cur.m.forEach((row, r) => row.forEach((v, c) => { if (v) drawBlock(BX + (cur.x + c) * BS, BY + (cur.y + r) * BS, v); }));
+
+            // Sağ panel: Sonraki parça
+            ctx.fillStyle = '#0f172a'; ctx.fillRect(850, 60, 210, 190);
+            ctx.strokeStyle = '#334155'; ctx.strokeRect(850, 60, 210, 190);
+            ctx.fillStyle = '#38bdf8'; ctx.font = '800 18px sans-serif'; ctx.fillText('SONRAKİ PARÇA', 880, 95);
+            nextPiece.m.forEach((row, r) => row.forEach((v, c) => { if (v) drawBlock(900 + c * BS, 125 + r * BS, v); }));
+
+            document.getElementById('stage-info').textContent = `SEVİYE: ${level} | SKOR: ${score} | SATIR: ${lines}`;
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(0, 0, 1280, 720);
+                ctx.fillStyle = '#38bdf8'; ctx.font = '900 68px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('KULE DOLDU', 640, 330);
+                ctx.fillStyle = '#fff'; ctx.font = '700 26px sans-serif';
+                ctx.fillText(`SKORUN: ${score} — YENİDEN BAŞLAT'A BAS`, 640, 390);
+                ctx.textAlign = 'left';
+            }
+            requestAnimationFrame(draw);
+        }
+        resetGame(); requestAnimationFrame(draw);
+    </script>
+    <div id="mobile-pad" style="display:none;position:fixed;bottom:14px;left:14px;right:14px;justify-content:space-between;z-index:999;pointer-events:none;">
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowLeft'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">◀</button>
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▶</button>
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▲</button>
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▼</button>
+        </div>
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))" style="width:68px;height:58px;border-radius:16px;background:rgba(168,85,247,0.85);border:2px solid #fff;color:#fff;font-weight:900;">SP</button>
+        </div>
+    </div>
+    <script>if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.getElementById('mobile-pad').style.display = 'flex';</script>
+</body>
+</html>
+

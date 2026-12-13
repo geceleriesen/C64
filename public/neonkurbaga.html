@@ -1,0 +1,152 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Kurbağa HD - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #040508; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #090d16; border: 3px solid #a855f7; border-radius: 14px; box-shadow: 0 0 55px rgba(168, 85, 247, 0.35); width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
+        .hud { width: 1280px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; }
+        .btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
+        .btn:hover { border-color: #a855f7; color: #a855f7; }
+        .controls { margin-top: 10px; color: #94a3b8; font-size: 0.9rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info" style="font-size:1.05rem;">SEVİYE: 1 | SKOR: 0 | CAN: 3</div>
+        <button class="btn" onclick="resetGame()">YENİDEN BAŞLAT</button>
+    </div>
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="controls">Zıpla: <b>Yön Tuşları</b> (Trafikten kaç, nehirdeki kütüklerin üstünden karşıya geç!)</div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const LH = 60;
+        let frog, cars, logs, score, lives, level, gameOver;
+
+        window.addEventListener('keydown', e => {
+            if (gameOver) return;
+            if (e.code === 'ArrowLeft') frog.x = Math.max(40, frog.x - 60);
+            if (e.code === 'ArrowRight') frog.x = Math.min(1240, frog.x + 60);
+            if (e.code === 'ArrowUp') { frog.row = Math.max(0, frog.row - 1); score += 10; }
+            if (e.code === 'ArrowDown') frog.row = Math.min(11, frog.row + 1);
+        });
+
+        function resetFrog() { frog = { x: 640, row: 11 }; }
+
+        function resetGame() {
+            score = 0; lives = 3; level = 1; gameOver = false;
+            buildTraffic(); resetFrog();
+        }
+
+        function buildTraffic() {
+            cars = []; logs = [];
+            [7, 8, 9, 10].forEach((r, idx) => {
+                const dir = idx % 2 === 0 ? 1 : -1;
+                for (let i = 0; i < 3; i++) {
+                    cars.push({ x: i * 440, row: r, w: 96, vx: dir * (3.2 + level * 0.6), color: ['#f43f5e','#facc15','#38bdf8','#a855f7'][idx] });
+                }
+            });
+            [1, 2, 3, 4, 5].forEach((r, idx) => {
+                const dir = idx % 2 === 0 ? 1 : -1;
+                for (let i = 0; i < 3; i++) {
+                    logs.push({ x: i * 450, row: r, w: 180, vx: dir * (2.4 + level * 0.4) });
+                }
+            });
+        }
+
+        function hitLife() {
+            lives--;
+            if (lives <= 0) gameOver = true;
+            else resetFrog();
+        }
+
+        function update() {
+            if (gameOver) return;
+            cars.forEach(c => {
+                c.x += c.vx;
+                if (c.vx > 0 && c.x > 1320) c.x = -120;
+                if (c.vx < 0 && c.x < -120) c.x = 1320;
+                if (c.row === frog.row && Math.abs((c.x + c.w / 2) - frog.x) < c.w / 2 + 18) hitLife();
+            });
+
+            let onLog = false;
+            logs.forEach(l => {
+                l.x += l.vx;
+                if (l.vx > 0 && l.x > 1340) l.x = -200;
+                if (l.vx < 0 && l.x < -200) l.x = 1340;
+                if (l.row === frog.row && frog.x >= l.x && frog.x <= l.x + l.w) {
+                    onLog = true;
+                    frog.x += l.vx;
+                }
+            });
+
+            if (frog.row >= 1 && frog.row <= 5 && !onLog) hitLife();
+            if (frog.x < 10 || frog.x > 1270) hitLife();
+
+            if (frog.row === 0) {
+                score += 250; level++; buildTraffic(); resetFrog();
+            }
+            document.getElementById('stage-info').textContent = `SEVİYE: ${level} | SKOR: ${score} | CAN: ${lives}`;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#090d16'; ctx.fillRect(0, 0, 1280, 720);
+            // Hedef kıyısı & Güvenli şeritler
+            ctx.fillStyle = '#14532d'; ctx.fillRect(0, 0, 1280, LH);
+            ctx.fillStyle = '#1e293b'; ctx.fillRect(0, 6 * LH, 1280, LH); ctx.fillRect(0, 11 * LH, 1280, LH);
+            // Nehir
+            ctx.fillStyle = '#0c4a6e'; ctx.fillRect(0, LH, 1280, 5 * LH);
+            // Otoyol
+            ctx.fillStyle = '#111827'; ctx.fillRect(0, 7 * LH, 1280, 4 * LH);
+
+            logs.forEach(l => {
+                ctx.fillStyle = '#92400e'; ctx.fillRect(l.x, l.row * LH + 8, l.w, LH - 16);
+                ctx.fillStyle = '#b45309'; ctx.fillRect(l.x + 6, l.row * LH + 12, l.w - 12, 8);
+            });
+
+            cars.forEach(c => {
+                ctx.fillStyle = c.color; ctx.fillRect(c.x, c.row * LH + 10, c.w, LH - 20);
+                ctx.fillStyle = '#fff'; ctx.fillRect(c.vx > 0 ? c.x + c.w - 12 : c.x + 4, c.row * LH + 14, 8, LH - 28);
+            });
+
+            // Kurbağa
+            const fy = frog.row * LH + LH / 2;
+            ctx.fillStyle = '#22c55e';
+            ctx.beginPath(); ctx.arc(frog.x, fy, 20, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#facc15';
+            ctx.beginPath(); ctx.arc(frog.x - 8, fy - 12, 5, 0, Math.PI * 2); ctx.arc(frog.x + 8, fy - 12, 5, 0, Math.PI * 2); ctx.fill();
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.82)'; ctx.fillRect(0, 0, 1280, 720);
+                ctx.fillStyle = '#a855f7'; ctx.font = '900 68px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('OYUN BİTTİ', 640, 330);
+                ctx.fillStyle = '#fff'; ctx.font = '700 26px sans-serif';
+                ctx.fillText(`SKORUN: ${score} — YENİDEN BAŞLAT'A BAS`, 640, 390);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        resetGame(); loop();
+    </script>
+    <div id="mobile-pad" style="display:none;position:fixed;bottom:14px;left:14px;right:14px;justify-content:space-between;z-index:999;pointer-events:none;">
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowLeft'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">◀</button>
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▶</button>
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▲</button>
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▼</button>
+        </div>
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))" style="width:68px;height:58px;border-radius:16px;background:rgba(168,85,247,0.85);border:2px solid #fff;color:#fff;font-weight:900;">SP</button>
+        </div>
+    </div>
+    <script>if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.getElementById('mobile-pad').style.display = 'flex';</script>
+</body>
+</html>
+

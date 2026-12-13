@@ -1,0 +1,124 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neon Yılan HD - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #040508; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #060b12; border: 3px solid #22c55e; border-radius: 14px; box-shadow: 0 0 55px rgba(34, 197, 94, 0.35); width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
+        .hud { width: 1280px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; }
+        .btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
+        .btn:hover { border-color: #22c55e; color: #22c55e; }
+        .controls { margin-top: 10px; color: #94a3b8; font-size: 0.9rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info" style="font-size:1.05rem;">SKOR: 0 | REKOR: 0</div>
+        <button class="btn" onclick="resetGame()">YENİDEN BAŞLAT</button>
+    </div>
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="controls">Yönlendirme: <b>Yön Tuşları</b> (Altın yemler +50 ekstra puan verir!)</div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const GS = 32, COLS = 40, ROWS = 22;
+        let snake, dir, nextDir, food, bonus, score, highScore = 0, gameOver, tick = 0;
+
+        window.addEventListener('keydown', e => {
+            if (e.code === 'ArrowLeft' && dir[0] !== 1) nextDir = [-1, 0];
+            if (e.code === 'ArrowRight' && dir[0] !== -1) nextDir = [1, 0];
+            if (e.code === 'ArrowUp' && dir[1] !== 1) nextDir = [0, -1];
+            if (e.code === 'ArrowDown' && dir[1] !== -1) nextDir = [0, 1];
+        });
+
+        function spawnFood() {
+            food = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS) };
+            if (Math.random() < 0.3) bonus = { x: Math.floor(Math.random() * COLS), y: Math.floor(Math.random() * ROWS), life: 120 };
+        }
+
+        function resetGame() {
+            snake = [{ x: 20, y: 11 }, { x: 19, y: 11 }, { x: 18, y: 11 }];
+            dir = [1, 0]; nextDir = [1, 0]; score = 0; gameOver = false; bonus = null;
+            spawnFood();
+        }
+
+        function update() {
+            if (gameOver) return;
+            tick++;
+            const speed = Math.max(4, 8 - Math.floor(score / 150));
+            if (tick % speed !== 0) return;
+
+            dir = nextDir;
+            const head = { x: (snake[0].x + dir[0] + COLS) % COLS, y: (snake[0].y + dir[1] + ROWS) % ROWS };
+            if (snake.some(s => s.x === head.x && s.y === head.y)) { gameOver = true; return; }
+
+            snake.unshift(head);
+            if (head.x === food.x && head.y === food.y) {
+                score += 10;
+                if (score > highScore) highScore = score;
+                spawnFood();
+            } else if (bonus && head.x === bonus.x && head.y === bonus.y) {
+                score += 50; bonus = null;
+                if (score > highScore) highScore = score;
+            } else {
+                snake.pop();
+            }
+            if (bonus) { bonus.life--; if (bonus.life <= 0) bonus = null; }
+            document.getElementById('stage-info').textContent = `SKOR: ${score} | REKOR: ${highScore}`;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#060b12'; ctx.fillRect(0, 0, 1280, 720);
+            ctx.strokeStyle = 'rgba(34, 197, 94, 0.06)';
+            for (let x = 0; x < 1280; x += GS) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 720); ctx.stroke(); }
+            for (let y = 0; y < 720; y += GS) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(1280, y); ctx.stroke(); }
+
+            // Yem
+            ctx.shadowColor = '#f43f5e'; ctx.shadowBlur = 16;
+            ctx.fillStyle = '#f43f5e';
+            ctx.beginPath(); ctx.arc(food.x * GS + GS / 2, food.y * GS + GS / 2, 12, 0, Math.PI * 2); ctx.fill();
+
+            if (bonus) {
+                ctx.shadowColor = '#facc15'; ctx.fillStyle = '#facc15';
+                ctx.beginPath(); ctx.arc(bonus.x * GS + GS / 2, bonus.y * GS + GS / 2, 14, 0, Math.PI * 2); ctx.fill();
+            }
+            ctx.shadowBlur = 0;
+
+            snake.forEach((s, i) => {
+                ctx.fillStyle = i === 0 ? '#4ade80' : '#16a34a';
+                ctx.fillRect(s.x * GS + 2, s.y * GS + 2, GS - 4, GS - 4);
+            });
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0, 0, 1280, 720);
+                ctx.fillStyle = '#22c55e'; ctx.font = '900 68px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('OYUN BİTTİ', 640, 330);
+                ctx.fillStyle = '#fff'; ctx.font = '700 26px sans-serif';
+                ctx.fillText(`SKORUN: ${score} — YENİDEN BAŞLAT'A BAS`, 640, 390);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        resetGame(); loop();
+    </script>
+    <div id="mobile-pad" style="display:none;position:fixed;bottom:14px;left:14px;right:14px;justify-content:space-between;z-index:999;pointer-events:none;">
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowLeft'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">◀</button>
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▶</button>
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▲</button>
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown'}))" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▼</button>
+        </div>
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onclick="window.dispatchEvent(new KeyboardEvent('keydown',{code:'Space'}))" style="width:68px;height:58px;border-radius:16px;background:rgba(168,85,247,0.85);border:2px solid #fff;color:#fff;font-weight:900;">SP</button>
+        </div>
+    </div>
+    <script>if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.getElementById('mobile-pad').style.display = 'flex';</script>
+</body>
+</html>
+
