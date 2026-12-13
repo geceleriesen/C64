@@ -1,0 +1,140 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C64: Mağara Kaşifi - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #1b1410; color: #b8c76f; font-family: 'Courier New', monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #000000; border: 14px solid #6f4f28; border-radius: 8px; box-shadow: 0 0 45px rgba(184, 199, 111, 0.3); width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
+        .hud { width: 1280px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 900; }
+        .btn { background: #35281e; color: #b8c76f; border: 2px solid #6f4f28; padding: 7px 15px; border-radius: 6px; cursor: pointer; font-weight: 800; text-decoration: none; font-size: 0.9rem; }
+        .btn:hover { background: #6f4f28; color: #fff; }
+        .controls { margin-top: 10px; color: #a38b78; font-size: 0.9rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info" style="font-size:1.05rem;">MAĞARA: 1 | SKOR: 0 | ELMAS: 0/12</div>
+        <button class="btn" onclick="resetGame()">RUN / RESET</button>
+    </div>
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="controls">Kaz & İlerle: <b>Yön Tuşları</b> (Toprağı kaz, elmasları topla, yuvarlanan kayaların altında kalma!)</div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const TS = 40, COLS = 32, ROWS = 18;
+        // 0: boş, 1: duvar, 2: toprak, 3: kaya, 4: elmas, 5: çıkış
+        let grid, player, gems, targetGems, score, level, gameOver, tick = 0;
+
+        window.addEventListener('keydown', e => {
+            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+            if (gameOver) return;
+            let dx = 0, dy = 0;
+            if (e.code === 'ArrowLeft') dx = -1;
+            if (e.code === 'ArrowRight') dx = 1;
+            if (e.code === 'ArrowUp') dy = -1;
+            if (e.code === 'ArrowDown') dy = 1;
+            if (dx === 0 && dy === 0) return;
+
+            const nx = player.x + dx, ny = player.y + dy;
+            const cell = grid[ny][nx];
+            if (cell === 0 || cell === 2 || cell === 4) {
+                if (cell === 4) { gems++; score += 100; }
+                grid[ny][nx] = 0;
+                player.x = nx; player.y = ny;
+            } else if (cell === 3 && dy === 0 && grid[ny][nx + dx] === 0) {
+                grid[ny][nx + dx] = 3;
+                grid[ny][nx] = 0;
+                player.x = nx;
+            } else if (cell === 5 && gems >= targetGems) {
+                score += 500; level++; buildCave();
+            }
+        });
+
+        function resetGame() { score = 0; level = 1; gameOver = false; buildCave(); }
+
+        function buildCave() {
+            gems = 0; targetGems = 10 + level * 2;
+            grid = Array.from({ length: ROWS }, (_, r) =>
+                Array.from({ length: COLS }, (_, c) => {
+                    if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1) return 1;
+                    const rnd = Math.random();
+                    if (rnd < 0.14) return 3;
+                    if (rnd < 0.23) return 4;
+                    return 2;
+                })
+            );
+            player = { x: 2, y: 2 };
+            grid[2][2] = 0;
+            grid[ROWS - 2][COLS - 2] = 5;
+        }
+
+        function physics() {
+            if (gameOver) return;
+            tick++;
+            if (tick % 12 !== 0) return;
+
+            for (let r = ROWS - 2; r >= 1; r--) {
+                for (let c = 1; c < COLS - 1; c++) {
+                    const v = grid[r][c];
+                    if (v === 3 || v === 4) {
+                        if (grid[r + 1][c] === 0 && !(player.x === c && player.y === r + 1)) {
+                            grid[r + 1][c] = v; grid[r][c] = 0;
+                            if (player.x === c && player.y === r + 2) gameOver = true;
+                        } else if ((grid[r + 1][c] === 3 || grid[r + 1][c] === 4)) {
+                            if (grid[r][c - 1] === 0 && grid[r + 1][c - 1] === 0 && !(player.x === c - 1 && player.y <= r + 1)) {
+                                grid[r + 1][c - 1] = v; grid[r][c] = 0;
+                            } else if (grid[r][c + 1] === 0 && grid[r + 1][c + 1] === 0 && !(player.x === c + 1 && player.y <= r + 1)) {
+                                grid[r + 1][c + 1] = v; grid[r][c] = 0;
+                            }
+                        }
+                    }
+                }
+            }
+            document.getElementById('stage-info').textContent = `MAĞARA: ${level} | SKOR: ${score} | ELMAS: ${gems}/${targetGems}`;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 1280, 720);
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const x = c * TS, y = r * TS, v = grid[r][c];
+                    if (v === 1) { ctx.fillStyle = '#6c6c6c'; ctx.fillRect(x, y, TS, TS); }
+                    if (v === 2) { ctx.fillStyle = '#6f4f28'; ctx.fillRect(x + 1, y + 1, TS - 2, TS - 2); }
+                    if (v === 3) {
+                        ctx.fillStyle = '#959595'; ctx.beginPath(); ctx.arc(x + 20, y + 20, 17, 0, Math.PI * 2); ctx.fill();
+                    }
+                    if (v === 4) {
+                        ctx.fillStyle = '#70a4b2';
+                        ctx.beginPath(); ctx.moveTo(x + 20, y + 5); ctx.lineTo(x + 34, y + 20); ctx.lineTo(x + 20, y + 35); ctx.lineTo(x + 6, y + 20); ctx.closePath(); ctx.fill();
+                    }
+                    if (v === 5) {
+                        ctx.fillStyle = gems >= targetGems ? '#588d43' : '#9f4e44';
+                        ctx.fillRect(x + 4, y + 4, TS - 8, TS - 8);
+                    }
+                }
+            }
+
+            // Kaşif Karakteri
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(player.x * TS + 8, player.y * TS + 6, 24, 28);
+            ctx.fillStyle = '#9f4e44'; ctx.fillRect(player.x * TS + 6, player.y * TS + 4, 28, 7);
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.84)'; ctx.fillRect(0, 0, 1280, 720);
+                ctx.fillStyle = '#b8c76f'; ctx.font = '900 62px monospace'; ctx.textAlign = 'center';
+                ctx.fillText('KAYA ALTINDA KALDIN!', 640, 330);
+                ctx.font = '700 26px monospace';
+                ctx.fillText(`SKOR: ${score} — YENİDEN BAŞLAMAK İÇİN RUN / RESET`, 640, 390);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function loop() { physics(); draw(); requestAnimationFrame(loop); }
+        resetGame(); loop();
+    </script>
+</body>
+</html>

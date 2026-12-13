@@ -1,0 +1,151 @@
+﻿<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>C64: Kozmik Devriye - geceleriesen.com</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+        body { background: #121218; color: #70a4b2; font-family: 'Courier New', monospace; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #000000; border: 14px solid #6c6c6c; border-radius: 8px; box-shadow: 0 0 45px rgba(112, 164, 178, 0.35); width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
+        .hud { width: 1280px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 900; }
+        .btn { background: #252525; color: #70a4b2; border: 2px solid #6c6c6c; padding: 7px 15px; border-radius: 6px; cursor: pointer; font-weight: 800; text-decoration: none; font-size: 0.9rem; }
+        .btn:hover { background: #70a4b2; color: #000; }
+        .controls { margin-top: 10px; color: #959595; font-size: 0.9rem; text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="hud">
+        <a href="/" class="btn">← SALONA DÖN</a>
+        <div id="stage-info" style="font-size:1.05rem;">C64 SEKTÖR: 1 | SKOR: 0 | CAN: 3</div>
+        <button class="btn" onclick="resetGame()">RUN / RESET</button>
+    </div>
+    <canvas id="c" width="1280" height="720"></canvas>
+    <div class="controls">Uçuş: <b>Yön Tuşları</b> | İkiz Lazer: <b>Z</b> veya <b>Space</b></div>
+
+    <script>
+        const canvas = document.getElementById('c');
+        const ctx = canvas.getContext('2d');
+        const keys = {};
+        window.addEventListener('keydown', e => {
+            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) e.preventDefault();
+            keys[e.code] = true;
+        });
+        window.addEventListener('keyup', e => keys[e.code] = false);
+
+        let ship, lasers, drones, reactors, stars, score, lives, sector, gameOver, cd;
+
+        function resetGame() {
+            score = 0; lives = 3; sector = 1; gameOver = false;
+            stars = Array.from({ length: 70 }, () => ({ x: Math.random() * 1280, y: Math.random() * 560, s: 1 + Math.random() * 3 }));
+            startSector();
+        }
+
+        function startSector() {
+            ship = { x: 180, y: 320, invuln: 60 };
+            lasers = []; drones = []; reactors = []; cd = 0;
+            for (let i = 0; i < 8 + sector * 2; i++) {
+                drones.push({ x: 1320 + i * 170, y: 90 + Math.random() * 440, vx: -5.2 - sector * 0.4, vy: Math.sin(i) * 2.5 });
+            }
+            for (let i = 0; i < 4; i++) {
+                reactors.push({ x: 1500 + i * 420, y: 635, alive: true });
+            }
+        }
+
+        function update() {
+            if (gameOver) return;
+            if (ship.invuln > 0) ship.invuln--;
+            if (cd > 0) cd--;
+
+            stars.forEach(st => { st.x -= st.s * 2; if (st.x < 0) st.x = 1280; });
+
+            if (keys['ArrowLeft']) ship.x -= 7.5;
+            if (keys['ArrowRight']) ship.x += 7.5;
+            if (keys['ArrowUp']) ship.y -= 7.5;
+            if (keys['ArrowDown']) ship.y += 7.5;
+            ship.x = Math.max(70, Math.min(1180, ship.x));
+            ship.y = Math.max(60, Math.min(560, ship.y));
+
+            if ((keys['KeyZ'] || keys['Space']) && cd === 0) {
+                cd = 9;
+                lasers.push({ x: ship.x + 36, y: ship.y - 6 }, { x: ship.x + 36, y: ship.y + 6 });
+            }
+
+            lasers.forEach(l => l.x += 18);
+            lasers = lasers.filter(l => l.x < 1300);
+
+            drones.forEach(d => {
+                d.x += d.vx; d.y += d.vy;
+                if (d.y < 60 || d.y > 550) d.vy *= -1;
+            });
+
+            reactors.forEach(r => r.x -= 4.5);
+
+            lasers.forEach(l => {
+                drones.forEach(d => {
+                    if (Math.abs(l.x - d.x) < 28 && Math.abs(l.y - d.y) < 22) {
+                        l.x = 9999; d.x = -999; score += 100;
+                    }
+                });
+                reactors.forEach(r => {
+                    if (r.alive && Math.abs(l.x - r.x) < 35 && Math.abs(l.y - r.y) < 35) {
+                        l.x = 9999; r.alive = false; score += 350;
+                    }
+                });
+            });
+
+            if (ship.invuln === 0 && drones.some(d => Math.abs(d.x - ship.x) < 34 && Math.abs(d.y - ship.y) < 22)) {
+                lives--; ship.invuln = 80;
+                if (lives <= 0) gameOver = true;
+            }
+
+            drones = drones.filter(d => d.x > -80);
+            reactors = reactors.filter(r => r.x > -80 && r.alive);
+            if (drones.length === 0 && reactors.length === 0) { sector++; startSector(); }
+            document.getElementById('stage-info').textContent = `C64 SEKTÖR: ${sector} | SKOR: ${score} | CAN: ${lives}`;
+        }
+
+        function draw() {
+            ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 1280, 720);
+            ctx.fillStyle = '#ffffff';
+            stars.forEach(st => ctx.fillRect(st.x, st.y, st.s, st.s));
+
+            // Metalik Uzay İstasyonu Zemini
+            ctx.fillStyle = '#434343'; ctx.fillRect(0, 650, 1280, 70);
+            ctx.fillStyle = '#6c6c6c'; ctx.fillRect(0, 646, 1280, 6);
+
+            reactors.forEach(r => {
+                if (!r.alive) return;
+                ctx.fillStyle = '#9f4e44'; ctx.fillRect(r.x - 24, r.y - 26, 48, 42);
+                ctx.fillStyle = '#b8c76f'; ctx.fillRect(r.x - 10, r.y - 16, 20, 20);
+            });
+
+            drones.forEach(d => {
+                ctx.fillStyle = '#6f3d86'; ctx.fillRect(d.x - 22, d.y - 14, 44, 28);
+                ctx.fillStyle = '#70a4b2'; ctx.fillRect(d.x - 12, d.y - 6, 16, 12);
+            });
+
+            if (ship.invuln % 6 < 3) {
+                ctx.fillStyle = '#ffffff';
+                ctx.beginPath(); ctx.moveTo(ship.x + 36, ship.y); ctx.lineTo(ship.x - 28, ship.y - 18); ctx.lineTo(ship.x - 18, ship.y); ctx.lineTo(ship.x - 28, ship.y + 18); ctx.closePath(); ctx.fill();
+                ctx.fillStyle = '#70a4b2'; ctx.fillRect(ship.x - 10, ship.y - 5, 22, 10);
+            }
+
+            ctx.fillStyle = '#b8c76f';
+            lasers.forEach(l => ctx.fillRect(l.x, l.y - 2, 26, 4));
+
+            if (gameOver) {
+                ctx.fillStyle = 'rgba(0,0,0,0.85)'; ctx.fillRect(0, 0, 1280, 720);
+                ctx.fillStyle = '#70a4b2'; ctx.font = '900 62px monospace'; ctx.textAlign = 'center';
+                ctx.fillText('READY. GAME OVER', 640, 330);
+                ctx.font = '700 26px monospace';
+                ctx.fillText(`SKOR: ${score} — YENİDEN BAŞLAMAK İÇİN RUN / RESET`, 640, 390);
+                ctx.textAlign = 'left';
+            }
+        }
+
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
+        resetGame(); loop();
+    </script>
+</body>
+</html>
