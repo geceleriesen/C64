@@ -175,5 +175,54 @@
         function loop() { update(); draw(); requestAnimationFrame(loop); }
         resetGame(); loop();
     </script>
+    <div id="mobile-pad" style="display:none;position:fixed;bottom:14px;left:14px;right:14px;justify-content:space-between;z-index:999;pointer-events:none;">
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onpointerdown="keys['ArrowLeft']=true;window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowLeft'}))" onpointerup="keys['ArrowLeft']=false" style="width:56px;height:56px;border-radius:12px;background:rgba(53,40,121,0.9);border:2px solid #b8c7ff;color:#fff;font-size:1.2rem;font-weight:900;">◀</button>
+            <button onpointerdown="keys['ArrowRight']=true;window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowRight'}))" onpointerup="keys['ArrowRight']=false" style="width:56px;height:56px;border-radius:12px;background:rgba(53,40,121,0.9);border:2px solid #b8c7ff;color:#fff;font-size:1.2rem;font-weight:900;">▶</button>
+            <button onpointerdown="keys['ArrowUp']=true;window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowUp'}))" onpointerup="keys['ArrowUp']=false" style="width:56px;height:56px;border-radius:12px;background:rgba(53,40,121,0.9);border:2px solid #b8c7ff;color:#fff;font-size:1.2rem;font-weight:900;">▲</button>
+            <button onpointerdown="keys['ArrowDown']=true;window.dispatchEvent(new KeyboardEvent('keydown',{code:'ArrowDown'}))" onpointerup="keys['ArrowDown']=false" style="width:56px;height:56px;border-radius:12px;background:rgba(53,40,121,0.9);border:2px solid #b8c7ff;color:#fff;font-size:1.2rem;font-weight:900;">▼</button>
+        </div>
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onpointerdown="keys['KeyZ']=true" onpointerup="keys['KeyZ']=false" style="width:56px;height:56px;border-radius:50%;background:rgba(159,78,68,0.9);border:2px solid #fff;color:#fff;font-weight:900;">Z</button>
+            <button onpointerdown="keys['Space']=true" onpointerup="keys['Space']=false" style="width:64px;height:56px;border-radius:14px;background:rgba(184,199,111,0.9);border:2px solid #fff;color:#000;font-weight:900;">SP</button>
+        </div>
+    </div>
+    <script>
+    (function() {
+        if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+            document.getElementById('mobile-pad').style.display = 'flex';
+        }
+        window.addEventListener('keydown', function(e) {
+            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        const pageKey = 'hs_' + window.location.pathname.replace(/\W+/g, '_');
+        let bestScore = parseInt(localStorage.getItem(pageKey) || '0', 10);
+        const stageEl = document.getElementById('stage-info');
+
+        if (stageEl) {
+            const badge = document.createElement('span');
+            badge.id = 'hs-badge';
+            badge.style.cssText = 'margin-left:14px;color:#b8c76f;font-weight:900;';
+            badge.textContent = ' | REKOR: ' + bestScore;
+            stageEl.parentNode.insertBefore(badge, stageEl.nextSibling);
+
+            setInterval(function() {
+                const m = stageEl.textContent.match(/SKOR:\s*(\d+)/i);
+                if (m) {
+                    const cur = parseInt(m[1], 10);
+                    if (cur > bestScore) {
+                        bestScore = cur;
+                        localStorage.setItem(pageKey, String(bestScore));
+                    }
+                    badge.textContent = ' | REKOR: ' + bestScore;
+                }
+            }, 400);
+        }
+    })();
+    </script>
 </body>
 </html>
+
