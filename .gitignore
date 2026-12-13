@@ -2,15 +2,3 @@
 .wrangler/
 .env
 *.log
-public/roms/*.zip
-public/roms/*.d64
-public/roms/*.t64
-public/roms/*.prg
-public/roms/*.crt
-public/roms/*.tap
-public/roms/*.nes
-public/roms/*.sfc
-public/roms/*.smc
-public/roms/*.gen
-public/roms/*.md
-public/roms/*.a26
