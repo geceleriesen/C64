@@ -3,289 +3,207 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>Geceleriesen 90'lar Atari Salonu &amp; C64 HD</title>
+    <title>Atari Salonu - geceleriesen.com</title>
     <link rel="icon" type="image/png" href="https://geceleriesen.com/atari-icon.png">
-    <meta name="description" content="90'ların efsane atari salonu ve Commodore 64 klasikleri modern HD grafiklerle tarayıcında! Jeton at ve doğrudan oyna.">
+    <meta name="description" content="Oyun seç ve hemen oyna! Basit, hızlı ve eğlenceli atari salonu.">
     <meta property="og:type" content="website">
     <meta property="og:site_name" content="geceleriesen.com">
     <meta property="og:url" content="https://geceleriesen.com/">
-    <meta property="og:title" content="Geceleriesen 90'lar Atari Salonu &amp; C64 HD">
-    <meta property="og:description" content="14 efsane Arcade ve Commodore 64 oyunu modern HD grafiklerle! Kurulum yok, jeton at ve doğrudan tarayıcıda oyna.">
+    <meta property="og:title" content="Atari Salonu - geceleriesen.com">
+    <meta property="og:description" content="Oyun seç ve hemen oyna!">
     <meta property="og:image" content="https://geceleriesen.com/atari-icon.png">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Geceleriesen 90'lar Atari Salonu &amp; C64 HD">
-    <meta name="twitter:description" content="14 efsane Arcade ve Commodore 64 oyunu modern HD grafiklerle! Kurulum yok, jeton at ve doğrudan tarayıcıda oyna.">
+    <meta name="twitter:title" content="Atari Salonu - geceleriesen.com">
+    <meta name="twitter:description" content="Oyun seç ve hemen oyna!">
     <meta name="twitter:image" content="https://geceleriesen.com/atari-icon.png">
-                                                                                                            <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        body, html { width: 100%; height: 100%; background: #07080c; color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; overflow: hidden; }
-        body::before {
-            content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
-            background: repeating-linear-gradient(0deg, rgba(0,0,0,0.18) 0px, rgba(0,0,0,0.18) 1px, transparent 1px, transparent 3px);
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body {
+            min-height: 100vh;
+            background: #090d1a;
+            color: #ffffff;
+            font-family: 'Segoe UI', system-ui, Arial, sans-serif;
+            padding: 24px 16px 48px;
         }
-        #arcade-hall {
-            width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;
-            padding: 32px 20px; overflow-y: auto;
-            background: radial-gradient(circle at top, #171c2e 0%, #07080c 70%);
+        .wrap {
+            max-width: 1120px;
+            margin: 0 auto;
         }
-        .neon-header { text-align: center; margin-bottom: 22px; }
-        .neon-title {
-            font-size: 2.4rem; font-weight: 900; letter-spacing: 3px; text-transform: uppercase;
-            color: #fff; text-shadow: 0 0 10px #f43f5e, 0 0 25px #f43f5e, 0 0 45px #e11d48;
+        .top {
+            text-align: center;
+            margin-bottom: 24px;
         }
-        .neon-sub { color: #94a3b8; margin-top: 8px; font-size: 0.95rem; letter-spacing: 1px; }
-        .toolbar { width: 100%; max-width: 1120px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-        .search-bar {
-            flex: 1; min-width: 240px; padding: 11px 16px;
-            background: #111623; border: 1px solid #334155; border-radius: 10px;
-            color: #f8fafc; font-size: 0.92rem; outline: none;
+        .top h1 {
+            font-size: clamp(2rem, 5vw, 3.2rem);
+            font-weight: 900;
+            letter-spacing: 1px;
+            color: #facc15;
+            text-shadow: 0 4px 20px rgba(250, 204, 21, 0.25);
         }
-        .search-bar:focus { border-color: #f43f5e; }
-        .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+        .top p {
+            margin-top: 6px;
+            font-size: 1.15rem;
+            color: #cbd5e1;
+            font-weight: 600;
+        }
+        .filters {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 28px;
+        }
         .filter-btn {
-            background: #151923; color: #cbd5e1; border: 1px solid #2a334a;
-            padding: 9px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+            background: #1e293b;
+            color: #e2e8f0;
+            border: 2px solid #334155;
+            border-radius: 999px;
+            padding: 12px 26px;
+            font-size: 1.05rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: transform 0.12s, background 0.15s, border-color 0.15s;
         }
-        .filter-btn.active, .filter-btn:hover { background: #f43f5e; border-color: #f43f5e; color: #fff; }
-        .cabinets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; width: 100%; max-width: 1120px; }
-        .cabinet {
-            background: linear-gradient(180deg, #161b29 0%, #0f131d 100%);
-            border: 2px solid #2a334a; border-radius: 16px; padding: 16px;
-            display: flex; flex-direction: column; justify-content: space-between;
-            box-shadow: 0 12px 30px rgba(0,0,0,0.6); transition: 0.2s; cursor: pointer;
+        .filter-btn:hover {
+            transform: scale(1.04);
+            border-color: #38bdf8;
         }
-        .cabinet:hover { transform: translateY(-5px); border-color: #f43f5e; box-shadow: 0 0 28px rgba(244, 63, 94, 0.3); }
-        .marquee {
-            background: #090b10; border: 1px solid #334155; border-radius: 8px;
-            padding: 10px; text-align: center; margin-bottom: 12px;
+        .filter-btn.active {
+            background: #f43f5e;
+            border-color: #fb7185;
+            color: #ffffff;
         }
-        .marquee-tag { font-size: 0.68rem; font-weight: 800; letter-spacing: 1.5px; color: #38bdf8; text-transform: uppercase; }
-        .marquee-name { font-size: 1.12rem; font-weight: 800; color: #f8fafc; margin-top: 4px; }
-        .crt-screen {
-            width: 100%; height: 110px; border-radius: 8px; margin-bottom: 14px;
-            border: 2px solid #1e293b; display: flex; align-items: center; justify-content: center;
-            font-weight: 900; font-size: 1.8rem; letter-spacing: 2px; position: relative; overflow: hidden;
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+            gap: 18px;
         }
-        .coin-btn {
-            display: block; width: 100%; text-align: center; padding: 11px; border-radius: 10px;
-            font-weight: 800; font-size: 0.88rem; letter-spacing: 1px;
-            text-transform: uppercase; border: none; background: linear-gradient(90deg, #e11d48, #f43f5e); color: #fff;
+        .card {
+            background: #131b2e;
+            border: 2px solid #26334d;
+            border-radius: 22px;
+            padding: 22px 18px;
+            text-align: center;
+            cursor: pointer;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            transition: transform 0.14s, border-color 0.15s, box-shadow 0.15s;
         }
-        .empty-msg { grid-column: 1 / -1; text-align: center; color: #94a3b8; padding: 40px; border: 1px dashed #334155; border-radius: 12px; }
-        #player-wrap { display: none; width: 100vw; height: 100vh; position: relative; background: #000; z-index: 60; }
-        #game { width: 100%; height: 100%; }
-        #top-bar { position: fixed; top: 12px; left: 12px; z-index: 9999; display: flex; gap: 8px; align-items: center; }
-        .hud-btn { background: rgba(15, 23, 42, 0.9); color: #f8fafc; border: 1px solid #475569; padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 700; }
-        .hud-btn:hover { border-color: #f43f5e; color: #f43f5e; }
-            @keyframes coinSpin {
-            0% { transform: translate(-50%, 20px) scale(0.5) rotateY(0deg); opacity: 0; }
-            30% { transform: translate(-50%, -40px) scale(1.15) rotateY(360deg); opacity: 1; }
-            70% { transform: translate(-50%, -10px) scale(1) rotateY(720deg); opacity: 1; }
-            100% { transform: translate(-50%, 35px) scale(0.3) rotateY(1080deg); opacity: 0; }
+        .card:hover {
+            transform: translateY(-5px);
+            border-color: #38bdf8;
+            box-shadow: 0 12px 28px rgba(56, 189, 248, 0.18);
         }
-                #coin-fx {
-            display: none; position: fixed; top: 50%; left: 50%; z-index: 99999;
-            width: 104px; height: 104px; border-radius: 50%;
-            background: linear-gradient(90deg,
-                #5c4a24 0%, #c8ad68 12%, #6e592c 22%, #29200d 28%,
-                #d6bc76 36%, #9c8243 46%, #29200d 52%, #dfc682 60%,
-                #856d35 72%, #29200d 78%, #cbb16b 88%, #4d3d1c 100%);
-            border: 4px solid #3d3015;
-            box-shadow: 0 0 35px rgba(214, 188, 118, 0.75), inset 0 0 10px #1f1809, inset 0 2px 4px rgba(255, 245, 200, 0.6);
-            align-items: center; justify-content: center;
-            pointer-events: none;
+        .card:active {
+            transform: scale(0.97);
         }
-        #coin-fx.insert { display: flex; animation: coinSpin 0.55s ease-in-out forwards; }
+        .art {
+            width: 100%;
+            height: 112px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.1rem;
+            font-weight: 900;
+            box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.35);
+        }
+        .title {
+            font-size: 1.25rem;
+            font-weight: 900;
+            line-height: 1.25;
+            color: #ffffff;
+        }
+        .tag {
+            font-size: 0.85rem;
+            font-weight: 800;
+            color: #94a3b8;
+            background: #0b1020;
+            padding: 5px 12px;
+            border-radius: 999px;
+        }
+        .play-btn {
+            width: 100%;
+            background: #22c55e;
+            color: #052e16;
+            border: none;
+            border-radius: 14px;
+            padding: 13px 16px;
+            font-size: 1.15rem;
+            font-weight: 900;
+            cursor: pointer;
+            letter-spacing: 0.5px;
+        }
+        .card:hover .play-btn {
+            background: #4ade80;
+        }
     </style>
 </head>
 <body>
-    <div id="coin-fx"></div>
-    <div id="arcade-hall">
-        <div class="neon-header">
-            <div class="neon-title">GECELERIESEN ATARİ SALONU</div>
-            <div class="neon-sub">KABİNİ SEÇ • JETON AT • 720p HD DOĞRUDAN OYNA</div>
+    <div class="wrap">
+        <div class="top">
+            <h1>🕹️ ATARİ SALONU</h1>
+            <p>Bir oyun seç ve hemen oyna!</p>
         </div>
-        <div class="toolbar">
-            <input type="text" id="search" class="search-bar" placeholder="Oyun ara...">
-            <div class="filters" id="filters">
-                <button class="filter-btn active" data-cat="ALL">Tümü</button>
-                <button class="filter-btn" data-cat="Arcade">Atari Salonu</button>
-                <button class="filter-btn" data-cat="Commodore 64">Commodore 64</button>
-                <button class="filter-btn" data-cat="Konsol">Konsol</button>
-                <button class="filter-btn" id="ambient-btn" onclick="toggleSalonSound()">🔊 Salon Sesi: Kapalı</button>
-            </div>
-        </div>
-        <div class="cabinets" id="cabinets"></div>
-    </div>
 
-    <div id="player-wrap">
-        <div id="top-bar">
-            <button class="hud-btn" onclick="location.reload()">← Salona Dön</button>
-            <button class="hud-btn" id="switch-core-btn" style="display:none;" onclick="switchArcadeCore()">Makine Değiştir (MAME / FBNeo)</button>
+        <div class="filters">
+            <button class="filter-btn active" data-cat="ALL" onclick="setCat('ALL', this)">HEPSİ</button>
+            <button class="filter-btn" data-cat="Arcade" onclick="setCat('Arcade', this)">ATARİ</button>
+            <button class="filter-btn" data-cat="C64" onclick="setCat('C64', this)">C64</button>
         </div>
-        <div id="game"></div>
+
+        <div class="grid" id="grid"></div>
     </div>
 
     <script>
-        (function() {
-            const allowed = ['geceleriesen.com', 'www.geceleriesen.com'];
-            if (!allowed.includes(window.location.hostname)) {
-                document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;"><h1>Erişim Reddedildi</h1><p style="margin-top:8px;color:#94a3b8;">Bu atari salonu yalnızca geceleriesen.com üzerinde açıktır.</p></div>';
-                throw new Error('Unauthorized domain');
-            }
+        const games = [
+            { title: 'Kale Muhafızı', cat: 'Arcade', label: 'Atari', url: '/hunchback.html', art: '🏰🔔', bg: 'linear-gradient(135deg,#b45309,#451a03)' },
+            { title: 'Gökyüzü Kartalı', cat: 'Arcade', label: 'Atari', url: '/gokyuzukartali.html', art: '✈️🔥', bg: 'linear-gradient(135deg,#0284c7,#0f172a)' },
+            { title: 'Metro City Kavgası', cat: 'Arcade', label: 'Atari', url: '/metrocity.html', art: '👊🌆', bg: 'linear-gradient(135deg,#e11d48,#3b0764)' },
+            { title: 'Balon Avcısı', cat: 'Arcade', label: 'Atari', url: '/balonavcisi.html', art: '🎈🎯', bg: 'linear-gradient(135deg,#ec4899,#1e1b4b)' },
+            { title: 'Cyber Arena 1v1', cat: 'Arcade', label: 'Atari', url: '/cyberarena.html', art: '⚔️🤖', bg: 'linear-gradient(135deg,#7c3aed,#090d16)' },
+            { title: 'Neon Labirent', cat: 'Arcade', label: 'Atari', url: '/neonlabirent.html', art: '👾🌀', bg: 'linear-gradient(135deg,#2563eb,#064e3b)' },
+            { title: 'Meteor Avcısı', cat: 'Arcade', label: 'Atari', url: '/meteoravcisi.html', art: '🚀☄️', bg: 'linear-gradient(135deg,#4f46e5,#09090b)' },
+            { title: 'Neon Arkanoid', cat: 'Arcade', label: 'Atari', url: '/neonarkanoid.html', art: '🧱⚡', bg: 'linear-gradient(135deg,#0ea5e9,#312e81)' },
+            { title: 'Neon Bloklar', cat: 'Arcade', label: 'Atari', url: '/neonbloklar.html', art: '🧩🌈', bg: 'linear-gradient(135deg,#16a34a,#1e293b)' },
+            { title: 'Neon Yılan', cat: 'Arcade', label: 'Atari', url: '/neonyilan.html', art: '🐍✨', bg: 'linear-gradient(135deg,#10b981,#0f172a)' },
+            { title: 'Neon Kurbağa', cat: 'Arcade', label: 'Atari', url: '/neonkurbaga.html', art: '🐸🌊', bg: 'linear-gradient(135deg,#059669,#172554)' },
+            { title: 'C64 Komando', cat: 'C64', label: 'C64', url: '/c64komando.html', art: '🪖💥', bg: 'linear-gradient(135deg,#65a30d,#1e293b)' },
+            { title: 'C64 Kozmik', cat: 'C64', label: 'C64', url: '/c64kozmik.html', art: '🛸🌌', bg: 'linear-gradient(135deg,#9333ea,#0f172a)' },
+            { title: 'C64 Mağara', cat: 'C64', label: 'C64', url: '/c64magara.html', art: '💎⛏️', bg: 'linear-gradient(135deg,#d97706,#1e1b4b)' }
+        ];
 
-            let salonCtx = null, salonOn = false, step = 0;
-            window.toggleSalonSound = function() {
-                if (!salonCtx) salonCtx = new (window.AudioContext || window.webkitAudioContext)();
-                salonOn = !salonOn;
-                document.getElementById('ambient-btn').textContent = salonOn ? '🔊 Salon Sesi: Açık' : '🔊 Salon Sesi: Kapalı';
-            };
-            setInterval(() => {
-                if (!salonCtx || !salonOn) return;
-                const notes = [130.8, 164.8, 196.0, 246.9, 196.0, 164.8];
-                const o = salonCtx.createOscillator(), g = salonCtx.createGain();
-                o.type = 'triangle'; o.frequency.setValueAtTime(notes[step % notes.length], salonCtx.currentTime);
-                g.gain.setValueAtTime(0.03, salonCtx.currentTime);
-                g.gain.exponentialRampToValueAtTime(0.001, salonCtx.currentTime + 0.25);
-                o.connect(g); g.connect(salonCtx.destination); o.start(); o.stop(salonCtx.currentTime + 0.25);
-                step++;
-            }, 280);
+        let currentCat = 'ALL';
 
-            let allGames = [];
-            let activeCat = 'ALL';
-            let currentGame = null;
-            let currentCore = 'mame2003_plus';
+        function setCat(cat, btn) {
+            currentCat = cat;
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            render();
+        }
 
-            fetch('/games.json?v=' + Date.now())
-                .then(res => res.json())
-                .then(data => {
-                    allGames = Array.isArray(data) ? data : [];
-                    renderCabinets();
-                });
-
-            function renderCabinets() {
-                const q = document.getElementById('search').value.toLowerCase();
-                const container = document.getElementById('cabinets');
-                container.innerHTML = '';
-
-                                                                const builtIn = [
-                    { title: 'KALE MUHAFIZI (HUNCHBACK)', system: '720p Classic Platformer', category: 'Arcade', directUrl: '/hunchback.html', art: '🏰 🔔', bg: 'linear-gradient(135deg,#b45309,#1e1b4b)' },
-                    { title: 'GÖKYÜZÜ KARTALI (1942)', system: '720p Arcade Shooter', category: 'Arcade', directUrl: '/gokyuzukartali.html', art: '✈️ 💥', bg: 'linear-gradient(135deg,#0369a1,#1e1b4b)' },
-                    { title: 'METRO CITY KAVGASI', system: '720p Beat Em Up', category: 'Arcade', directUrl: '/metrocity.html', art: '👊 🔥', bg: 'linear-gradient(135deg,#3b0764,#881337)' },
-                    { title: 'NEON BALON AVCISI', system: '720p Arcade Puzzle', category: 'Arcade', directUrl: '/balonavcisi.html', art: '🎈 ⚡', bg: 'linear-gradient(135deg,#0c4a6e,#1e1b4b)' },
-                    { title: 'CYBER ARENA 1v1', system: '720p Street Fighter', category: 'Arcade', directUrl: '/cyberarena.html', art: '🥋 💥', bg: 'linear-gradient(135deg,#713f12,#1e1b4b)' },
-                    { title: 'NEON LABİRENT (PAC)', system: '720p Classic Maze', category: 'Arcade', directUrl: '/neonlabirent.html', art: '🟡 👻', bg: 'linear-gradient(135deg,#854d0e,#090d16)' },
-                    { title: 'METEOR AVCISI', system: '720p Space Vector', category: 'Arcade', directUrl: '/meteoravcisi.html', art: '🚀 ☄️', bg: 'linear-gradient(135deg,#581c87,#090d16)' },
-                    { title: 'NEON ARKANOID', system: '720p Brick Breaker', category: 'Arcade', directUrl: '/neonarkanoid.html', art: '🧱 🟢', bg: 'linear-gradient(135deg,#064e3b,#0f172a)' },
-                    { title: 'NEON BLOKLAR (TETRIS)', system: '720p Classic Blocks', category: 'Arcade', directUrl: '/neonbloklar.html', art: '🟦 🟨', bg: 'linear-gradient(135deg,#1d4ed8,#090d16)' },
-                    { title: 'NEON YILAN (SNAKE)', system: '720p Retro Arcade', category: 'Arcade', directUrl: '/neonyilan.html', art: '🐍 🍎', bg: 'linear-gradient(135deg,#15803d,#052e16)' },
-                    { title: 'NEON KURBAĞA', system: '720p Road & River', category: 'Arcade', directUrl: '/neonkurbaga.html', art: '🐸 🚗', bg: 'linear-gradient(135deg,#6b21a8,#0c4a6e)' },
-                    { title: 'C64: NEON KOMANDO', system: 'Commodore 64 HD', category: 'Commodore 64', directUrl: '/c64komando.html', art: '🪖 💣', bg: 'linear-gradient(135deg,#352879,#588d43)' },
-                    { title: 'C64: KOZMİK DEVRİYE', system: 'Commodore 64 HD', category: 'Commodore 64', directUrl: '/c64kozmik.html', art: '🛸 ⚡', bg: 'linear-gradient(135deg,#1f2937,#70a4b2)' },
-                    { title: 'C64: MAĞARA KAŞİFİ', system: 'Commodore 64 HD', category: 'Commodore 64', directUrl: '/c64magara.html', art: '💎 ⛏️', bg: 'linear-gradient(135deg,#6f4f28,#1b1410)' }
-                ];
-
-                const combined = [...builtIn, ...allGames];
-                const filtered = combined.filter(g => {
-                    const matchCat = activeCat === 'ALL' || g.category === activeCat;
-                    const matchSearch = g.title.toLowerCase().includes(q) || g.system.toLowerCase().includes(q);
-                    return matchCat && matchSearch;
-                });
-
-                if (filtered.length === 0) {
-                    container.innerHTML = '<div class="empty-msg">Bu kategoride henüz yüklü oyun bulunmuyor.</div>';
-                    return;
-                }
-
-                filtered.forEach((g, idx) => {
-                    const cab = document.createElement('div');
-                    cab.className = 'cabinet';
-                    cab.innerHTML = `
-                        <div>
-                            <div class="marquee">
-                                <div class="marquee-tag">KABİN #${idx + 1} • ${g.system}</div>
-                                <div class="marquee-name">${g.title}</div>
-                            </div>
-                            <div class="crt-screen" style="background:${g.bg || 'linear-gradient(135deg,#1e293b,#0f172a)'}">${g.art || '🕹️'}</div>
-                        </div>
-                        <div class="coin-btn">JETON AT VE OYNA ▶</div>
-                    `;
-                                function insertCoinAndPlay(cb) {
-                if (!salonCtx) salonCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const now = salonCtx.currentTime;
-                [987.77, 1318.51].forEach((freq, i) => {
-                    const o = salonCtx.createOscillator(), g = salonCtx.createGain();
-                    o.type = 'sine';
-                    o.frequency.setValueAtTime(freq, now + i * 0.08);
-                    g.gain.setValueAtTime(0.18, now + i * 0.08);
-                    g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.35);
-                    o.connect(g); g.connect(salonCtx.destination);
-                    o.start(now + i * 0.08); o.stop(now + i * 0.08 + 0.35);
-                });
-                const coin = document.getElementById('coin-fx');
-                coin.classList.remove('insert');
-                void coin.offsetWidth;
-                coin.classList.add('insert');
-                setTimeout(cb, 460);
-            }
-            cab.onclick = () => insertCoinAndPlay(() => g.directUrl ? (window.location.href = g.directUrl) : startGame(g, null));
-                    container.appendChild(cab);
-                });
-            }
-
-            document.getElementById('search').addEventListener('input', renderCabinets);
-            document.querySelectorAll('.filter-btn').forEach(btn => {
-                if (!btn.dataset.cat) return;
-                btn.addEventListener('click', () => {
-                    document.querySelectorAll('.filter-btn').forEach(b => { if (b.dataset.cat) b.classList.remove('active'); });
-                    btn.classList.add('active');
-                    activeCat = btn.dataset.cat;
-                    renderCabinets();
-                });
+        function render() {
+            const grid = document.getElementById('grid');
+            const list = currentCat === 'ALL' ? games : games.filter(g => g.cat === currentCat);
+            grid.innerHTML = '';
+            list.forEach(g => {
+                const card = document.createElement('div');
+                card.className = 'card';
+                card.onclick = () => { window.location.href = g.url; };
+                card.innerHTML = `
+                    <div class="art" style="background:${g.bg}">${g.art}</div>
+                    <div class="title">${g.title}</div>
+                    <div class="tag">${g.label}</div>
+                    <button class="play-btn" type="button">OYNA ▶</button>
+                `;
+                grid.appendChild(card);
             });
+        }
 
-            function startGame(g, overrideCore) {
-                currentGame = g;
-                currentCore = overrideCore || g.core;
-                document.getElementById('arcade-hall').style.display = 'none';
-                document.getElementById('player-wrap').style.display = 'block';
-                document.getElementById('game').innerHTML = '';
-
-                if (g.url.toLowerCase().endsWith('.zip')) {
-                    document.getElementById('switch-core-btn').style.display = 'inline-block';
-                }
-
-                window.EJS_player = '#game';
-                window.EJS_core = currentCore;
-                window.EJS_gameName = g.title;
-                window.EJS_color = '#f43f5e';
-                window.EJS_startOnLoaded = true;
-                window.EJS_threads = false;
-                window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
-                window.EJS_gameUrl = window.location.origin + g.url;
-
-                const oldScript = document.getElementById('ejs-loader');
-                if (oldScript) oldScript.remove();
-
-                const script = document.createElement('script');
-                script.id = 'ejs-loader';
-                script.src = 'https://cdn.emulatorjs.org/stable/data/loader.js';
-                document.body.appendChild(script);
-            }
-
-            window.switchArcadeCore = function() {
-                if (!currentGame) return;
-                const nextCore = currentCore === 'mame2003_plus' ? 'fbneo' : 'mame2003_plus';
-                startGame(currentGame, nextCore);
-            };
-        })();
+        render();
     </script>
 </body>
 </html>
-
-
-
-
-
-
-
