@@ -1,7 +1,8 @@
 ﻿[
     {
-        "title":  "Super Bread Box (C64 Platform)",
+        "title":  "superbreadbox",
         "system":  "Commodore 64",
+        "category":  "Commodore 64",
         "core":  "vice_x64sc",
         "url":  "/roms/superbreadbox.prg"
     }

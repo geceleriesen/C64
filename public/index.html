@@ -16,44 +16,45 @@
             padding: 32px 20px; overflow-y: auto;
             background: radial-gradient(circle at top, #171c2e 0%, #07080c 70%);
         }
-        .neon-header { text-align: center; margin-bottom: 28px; }
+        .neon-header { text-align: center; margin-bottom: 22px; }
         .neon-title {
             font-size: 2.3rem; font-weight: 900; letter-spacing: 3px; text-transform: uppercase;
             color: #fff; text-shadow: 0 0 10px #f43f5e, 0 0 25px #f43f5e, 0 0 45px #e11d48;
         }
         .neon-sub { color: #94a3b8; margin-top: 8px; font-size: 0.95rem; letter-spacing: 1px; }
-        .cabinets { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 22px; width: 100%; max-width: 960px; margin-bottom: 28px; }
+        .toolbar { width: 100%; max-width: 1120px; display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .search-bar {
+            flex: 1; min-width: 240px; padding: 11px 16px;
+            background: #111623; border: 1px solid #334155; border-radius: 10px;
+            color: #f8fafc; font-size: 0.92rem; outline: none;
+        }
+        .search-bar:focus { border-color: #f43f5e; }
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+        .filter-btn {
+            background: #151923; color: #cbd5e1; border: 1px solid #2a334a;
+            padding: 9px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 700; cursor: pointer;
+        }
+        .filter-btn.active, .filter-btn:hover { background: #f43f5e; border-color: #f43f5e; color: #fff; }
+        .cabinets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; width: 100%; max-width: 1120px; }
         .cabinet {
             background: linear-gradient(180deg, #161b29 0%, #0f131d 100%);
-            border: 2px solid #2a334a; border-radius: 16px; padding: 22px;
+            border: 2px solid #2a334a; border-radius: 16px; padding: 18px;
             display: flex; flex-direction: column; justify-content: space-between;
-            box-shadow: 0 12px 30px rgba(0,0,0,0.6); transition: 0.25s;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.6); transition: 0.2s; cursor: pointer;
         }
-        .cabinet.featured { border-color: #f43f5e; box-shadow: 0 0 25px rgba(244, 63, 94, 0.22); }
-        .cabinet:hover { transform: translateY(-4px); border-color: #38bdf8; }
+        .cabinet:hover { transform: translateY(-4px); border-color: #f43f5e; box-shadow: 0 0 25px rgba(244, 63, 94, 0.25); }
         .marquee {
             background: #090b10; border: 1px solid #334155; border-radius: 8px;
-            padding: 12px; text-align: center; margin-bottom: 16px;
+            padding: 12px; text-align: center; margin-bottom: 14px;
         }
-        .marquee-tag { font-size: 0.7rem; font-weight: 800; letter-spacing: 1.5px; color: #f43f5e; text-transform: uppercase; }
-        .marquee-name { font-size: 1.3rem; font-weight: 800; color: #f8fafc; margin-top: 4px; }
-        .cab-desc { font-size: 0.88rem; color: #94a3b8; line-height: 1.45; margin-bottom: 18px; }
+        .marquee-tag { font-size: 0.68rem; font-weight: 800; letter-spacing: 1.5px; color: #38bdf8; text-transform: uppercase; }
+        .marquee-name { font-size: 1.15rem; font-weight: 800; color: #f8fafc; margin-top: 4px; word-break: break-word; }
         .coin-btn {
-            display: block; width: 100%; text-align: center; padding: 13px; border-radius: 10px;
-            font-weight: 800; font-size: 0.95rem; letter-spacing: 1px; cursor: pointer;
-            text-transform: uppercase; border: none; transition: 0.2s;
+            display: block; width: 100%; text-align: center; padding: 11px; border-radius: 10px;
+            font-weight: 800; font-size: 0.88rem; letter-spacing: 1px;
+            text-transform: uppercase; border: none; background: linear-gradient(90deg, #e11d48, #f43f5e); color: #fff;
         }
-        .coin-btn.primary { background: linear-gradient(90deg, #e11d48, #f43f5e); color: #fff; box-shadow: 0 4px 15px rgba(244, 63, 94, 0.4); }
-        .coin-btn.primary:hover { filter: brightness(1.12); }
-        .coin-btn.secondary { background: #0284c7; color: #fff; }
-        .coin-btn.secondary:hover { background: #0ea5e9; }
-        .drop-strip {
-            width: 100%; max-width: 960px; background: rgba(15, 23, 42, 0.75);
-            border: 2px dashed #334155; border-radius: 14px; padding: 20px; text-align: center;
-        }
-        .drop-strip.dragover { border-color: #f43f5e; background: rgba(244, 63, 94, 0.08); }
-        .controls-row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
-        select { background: #1e293b; color: #f8fafc; border: 1px solid #475569; padding: 9px 14px; border-radius: 8px; font-size: 0.88rem; }
+        .empty-msg { grid-column: 1 / -1; text-align: center; color: #94a3b8; padding: 40px; border: 1px dashed #334155; border-radius: 12px; }
         #player-wrap { display: none; width: 100vw; height: 100vh; position: relative; background: #000; z-index: 60; }
         #game { width: 100%; height: 100%; }
         #top-bar { position: fixed; top: 12px; left: 12px; z-index: 9999; display: flex; gap: 8px; align-items: center; }
@@ -66,60 +67,25 @@
     <div id="arcade-hall">
         <div class="neon-header">
             <div class="neon-title">GECELERIESEN ATARİ SALONU</div>
-            <div class="neon-sub">JETON AT • BAŞLAT • 90'LAR KLASİKLERİ</div>
+            <div class="neon-sub">KABİNİ SEÇ • JETON AT • DOĞRUDAN OYNA</div>
         </div>
-
-        <div class="cabinets">
-            <div class="cabinet featured">
-                <div>
-                    <div class="marquee">
-                        <div class="marquee-tag">1 NUMARALI KABİN • BEAT 'EM UP</div>
-                        <div class="marquee-name">HAGGAR: SON KAVGA</div>
-                    </div>
-                    <p class="cab-desc">Metro City sokaklarını Mad Gear çetesinden temizle. Bilgisayarındaki <b>ffight.zip</b> dosyasını seç, makine otomatik kurulsun.</p>
-                </div>
-                <label class="coin-btn primary">
-                    JETON AT & HAGGAR SEÇ (ffight.zip)
-                    <input type="file" id="haggar-input" hidden accept=".zip">
-                </label>
-            </div>
-
-            <div class="cabinet">
-                <div>
-                    <div class="marquee">
-                        <div class="marquee-tag">2 NUMARALI KABİN • ÇOKLU SİSTEM</div>
-                        <div class="marquee-name">SERBEST ATARİ & C64 KABİNİ</div>
-                    </div>
-                    <p class="cab-desc">Street Fighter, Pang, Cadillacs & Dinosaurs, Metal Slug veya Commodore 64 (.d64 / .prg) kasetini takıp oyna.</p>
-                </div>
-                <label class="coin-btn secondary">
-                    KASET / ROM TAK VE OYNA
-                    <input type="file" id="general-input" hidden accept=".zip,.d64,.t64,.prg,.crt,.tap,.nes,.sfc,.smc,.gen,.md,.a26">
-                </label>
+        <div class="toolbar">
+            <input type="text" id="search" class="search-bar" placeholder="Oyun ara...">
+            <div class="filters" id="filters">
+                <button class="filter-btn active" data-cat="ALL">Tümü</button>
+                <button class="filter-btn" data-cat="Arcade">Atari Salonu</button>
+                <button class="filter-btn" data-cat="Commodore 64">Commodore 64</button>
+                <button class="filter-btn" data-cat="Konsol">Konsol</button>
             </div>
         </div>
-
-        <div class="drop-strip" id="drop-zone">
-            <strong>Hızlı Başlat:</strong> Herhangi bir <code>.zip</code> (Arcade) veya <code>.d64</code> (C64) dosyasını doğrudan bu alana sürükleyip bırakabilirsin.
-            <div class="controls-row">
-                <select id="core-select">
-                    <option value="auto">Makine: Otomatik Algıla</option>
-                    <option value="mame2003_plus">Atari Makinesi 1 (MAME 2003+)</option>
-                    <option value="fbneo">Atari Makinesi 2 (FinalBurn Neo)</option>
-                    <option value="vice_x64sc">Commodore 64 (VICE)</option>
-                    <option value="fceumm">NES</option>
-                    <option value="snes9x">SNES</option>
-                    <option value="genesis_plus_gx">Sega Mega Drive</option>
-                </select>
-            </div>
-        </div>
+        <div class="cabinets" id="cabinets"></div>
     </div>
 
     <div id="player-wrap">
         <div id="top-bar">
             <button class="hud-btn" onclick="location.reload()">← Salona Dön</button>
             <button class="hud-btn" id="switch-core-btn" style="display:none;" onclick="switchArcadeCore()">Makine Değiştir (MAME / FBNeo)</button>
-            <span class="key-hint">Jeton: <b>5</b> veya <b>Shift</b> | Başlat: <b>1</b> veya <b>Enter</b> | Hareket: <b>Yön Tuşları</b> | Vuruş: <b>Z / X</b></span>
+            <span class="key-hint">Jeton: <b>5</b> / <b>Shift</b> | Başlat: <b>1</b> / <b>Enter</b> | Yön Tuşları | Vuruş: <b>Z / X / A / S</b></span>
         </div>
         <div id="game"></div>
     </div>
@@ -132,41 +98,78 @@
                 throw new Error('Unauthorized domain');
             }
 
-            let lastFile = null;
+            let allGames = [];
+            let activeCat = 'ALL';
+            let currentGame = null;
             let currentCore = 'mame2003_plus';
 
-            function detectCore(filename) {
-                const lower = filename.toLowerCase();
-                if (lower.endsWith('.zip')) return 'mame2003_plus';
-                if (lower.endsWith('.nes')) return 'fceumm';
-                if (lower.endsWith('.sfc') || lower.endsWith('.smc')) return 'snes9x';
-                if (lower.endsWith('.gen') || lower.endsWith('.md')) return 'genesis_plus_gx';
-                if (lower.endsWith('.a26')) return 'stella2014';
-                return 'vice_x64sc';
+            fetch('/games.json?v=' + Date.now())
+                .then(res => res.json())
+                .then(data => {
+                    allGames = Array.isArray(data) ? data : [];
+                    renderCabinets();
+                });
+
+            function renderCabinets() {
+                const q = document.getElementById('search').value.toLowerCase();
+                const container = document.getElementById('cabinets');
+                container.innerHTML = '';
+
+                const filtered = allGames.filter(g => {
+                    const matchCat = activeCat === 'ALL' || g.category === activeCat;
+                    const matchSearch = g.title.toLowerCase().includes(q) || g.system.toLowerCase().includes(q);
+                    return matchCat && matchSearch;
+                });
+
+                if (filtered.length === 0) {
+                    container.innerHTML = '<div class="empty-msg">Bu kategoride henüz yüklü oyun bulunmuyor.</div>';
+                    return;
+                }
+
+                filtered.forEach((g, idx) => {
+                    const cab = document.createElement('div');
+                    cab.className = 'cabinet';
+                    cab.innerHTML = `
+                        <div class="marquee">
+                            <div class="marquee-tag">KABİN #${idx + 1} • ${g.system}</div>
+                            <div class="marquee-name">${g.title}</div>
+                        </div>
+                        <div class="coin-btn">JETON AT VE OYNA</div>
+                    `;
+                    cab.onclick = () => startGame(g, null);
+                    container.appendChild(cab);
+                });
             }
 
-            function insertCoinAndStart(file, forcedCore, customTitle) {
-                if (!file) return;
-                lastFile = file;
-                const selected = document.getElementById('core-select').value;
-                currentCore = forcedCore || (selected === 'auto' ? detectCore(file.name) : selected);
+            document.getElementById('search').addEventListener('input', renderCabinets);
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    activeCat = btn.dataset.cat;
+                    renderCabinets();
+                });
+            });
 
+            function startGame(g, overrideCore) {
+                currentGame = g;
+                currentCore = overrideCore || g.core;
                 document.getElementById('arcade-hall').style.display = 'none';
                 document.getElementById('player-wrap').style.display = 'block';
                 document.getElementById('game').innerHTML = '';
 
-                if (file.name.toLowerCase().endsWith('.zip')) {
+                if (g.url.toLowerCase().endsWith('.zip')) {
                     document.getElementById('switch-core-btn').style.display = 'inline-block';
                 }
 
                 window.EJS_player = '#game';
                 window.EJS_core = currentCore;
-                window.EJS_gameName = customTitle || file.name;
+                window.EJS_gameName = g.title;
                 window.EJS_color = '#f43f5e';
                 window.EJS_startOnLoaded = true;
                 window.EJS_threads = false;
                 window.EJS_pathtodata = 'https://cdn.emulatorjs.org/stable/data/';
-                window.EJS_gameUrl = URL.createObjectURL(file);
+                window.EJS_gameUrl = window.location.origin + g.url;
 
                 const oldScript = document.getElementById('ejs-loader');
                 if (oldScript) oldScript.remove();
@@ -178,27 +181,10 @@
             }
 
             window.switchArcadeCore = function() {
-                if (!lastFile) return;
+                if (!currentGame) return;
                 const nextCore = currentCore === 'mame2003_plus' ? 'fbneo' : 'mame2003_plus';
-                insertCoinAndStart(lastFile, nextCore, null);
+                startGame(currentGame, nextCore);
             };
-
-            document.getElementById('haggar-input').addEventListener('change', e => {
-                insertCoinAndStart(e.target.files[0], 'mame2003_plus', 'Haggar: Son Kavga');
-            });
-
-            document.getElementById('general-input').addEventListener('change', e => {
-                insertCoinAndStart(e.target.files[0], null, null);
-            });
-
-            const dropZone = document.getElementById('drop-zone');
-            dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
-            dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-            dropZone.addEventListener('drop', e => {
-                e.preventDefault();
-                dropZone.classList.remove('dragover');
-                insertCoinAndStart(e.dataTransfer.files[0], null, null);
-            });
         })();
     </script>
 </body>
