@@ -71,20 +71,23 @@
             70% { transform: translate(-50%, -10px) scale(1) rotateY(720deg); opacity: 1; }
             100% { transform: translate(-50%, 35px) scale(0.3) rotateY(1080deg); opacity: 0; }
         }
-        #coin-fx {
+                #coin-fx {
             display: none; position: fixed; top: 50%; left: 50%; z-index: 99999;
-            width: 96px; height: 96px; border-radius: 50%;
-            background: radial-gradient(circle at 30% 30%, #fef08a, #facc15 55%, #ca8a04 100%);
-            border: 5px solid #fde047; box-shadow: 0 0 35px #facc15, inset 0 0 12px #854d0e;
+            width: 104px; height: 104px; border-radius: 50%;
+            background: linear-gradient(90deg,
+                #5c4a24 0%, #c8ad68 12%, #6e592c 22%, #29200d 28%,
+                #d6bc76 36%, #9c8243 46%, #29200d 52%, #dfc682 60%,
+                #856d35 72%, #29200d 78%, #cbb16b 88%, #4d3d1c 100%);
+            border: 4px solid #3d3015;
+            box-shadow: 0 0 35px rgba(214, 188, 118, 0.75), inset 0 0 10px #1f1809, inset 0 2px 4px rgba(255, 245, 200, 0.6);
             align-items: center; justify-content: center;
-            font-size: 2.2rem; font-weight: 900; color: #713f12; text-shadow: 0 1px 0 #fef9c3;
             pointer-events: none;
         }
         #coin-fx.insert { display: flex; animation: coinSpin 0.55s ease-in-out forwards; }
     </style>
 </head>
 <body>
-    <div id="coin-fx">1₺</div>
+    <div id="coin-fx"></div>
     <div id="arcade-hall">
         <div class="neon-header">
             <div class="neon-title">GECELERIESEN ATARİ SALONU</div>
@@ -266,6 +269,7 @@
     </script>
 </body>
 </html>
+
 
 
 
