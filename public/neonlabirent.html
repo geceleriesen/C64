@@ -3,219 +3,212 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Neon Labirent HD - geceleriesen.com</title>
+    <title>Neon Labirent HD Remastered - geceleriesen.com</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
-        body { background: #040508; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
-        canvas { filter: contrast(1.08) saturate(1.22); background: #060913; border: 3px solid #facc15; border-radius: 14px; box-shadow: 0 0 55px rgba(250, 204, 21, 0.3); width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
+        body { background: #05060b; color: #fff; font-family: 'Segoe UI', system-ui, sans-serif; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; overflow: hidden; }
+        canvas { background: #060913; border: 3px solid #38bdf8; border-radius: 16px; width: 1280px; height: 720px; max-width: 96vw; max-height: 82vh; }
         .hud { width: 1280px; max-width: 96vw; display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-weight: 800; letter-spacing: 1px; }
-        .btn { background: #1e293b; color: #fff; border: 1px solid #475569; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
-        .btn:hover { border-color: #facc15; color: #facc15; }
+        .btn { background: rgba(30, 41, 59, 0.9); color: #fff; border: 1px solid #475569; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-weight: 700; text-decoration: none; font-size: 0.9rem; }
+        .btn:hover { border-color: #38bdf8; color: #38bdf8; }
         .controls { margin-top: 10px; color: #94a3b8; font-size: 0.9rem; text-align: center; }
     </style>
 </head>
 <body>
     <div class="hud">
         <a href="/" class="btn">← SALONA DÖN</a>
-        <div id="stage-info" style="font-size:1.05rem;">SKOR: 0 | CAN: 3</div>
+        <div id="stage-info" style="font-size:1.05rem;">SEVİYE: 1 | SKOR: 0 | CAN: 3</div>
         <button class="btn" onclick="resetGame()">YENİDEN BAŞLAT</button>
     </div>
     <canvas id="c" width="1280" height="720"></canvas>
-    <div class="controls">Yönlendirme: <b>Yön Tuşları</b> (Parlayan büyük küreleri yediğinde hayaletleri avlayabilirsin!)</div>
+    <div class="controls">Yönlendirme: <b>Yön Tuşları</b> (Büyük güç küreleri hayaletleri maviye çevirir ve avlanabilir yapar!)</div>
 
     <script>
         const canvas = document.getElementById('c');
         const ctx = canvas.getContext('2d');
-        const TS = 40, COLS = 25, ROWS = 17, OX = 140, OY = 20;
-
+        const TS = 40, OX = 140, OY = 20;
         const baseMap = [
             "1111111111111111111111111",
             "1322222222221222222222231",
-            "1211121111121211111211121",
-            "1211121111121211111211121",
+            "1211112111121211112111121",
+            "1211112111121211112111121",
             "1222222222222222222222221",
-            "1211121211111111121211121",
-            "1222221222221222221222221",
-            "1111121111101011111211111",
-            "0000121000000000001210000",
-            "1111121011100011101211111",
-            "1222222010000000102222221",
-            "1211121011111111101211121",
-            "1222122222221222222212221",
-            "1112121111121211111212111",
-            "1322222222220222222222231",
+            "1211112121111111212111121",
+            "1222222122221222212222221",
+            "1111112111101011112111111",
+            "0000012100000000012100000",
+            "1111112101110111012111111",
+            "1222222201000001022222221",
+            "1211112101111111012111121",
+            "1222212100000000012122221",
+            "1111212121111111212121111",
+            "1322222222221222222222231",
             "1211111111121211111111121",
             "1111111111111111111111111"
         ];
 
-        let map, pac, ghosts, score, lives, fright, gameOver, tick = 0;
+        let grid, pac, ghosts, particles, score, lives, level, frightTimer, gameOver, tick = 0;
+
         window.addEventListener('keydown', e => {
-            if (e.code === 'ArrowLeft') pac.nextDir = [-1, 0];
-            if (e.code === 'ArrowRight') pac.nextDir = [1, 0];
-            if (e.code === 'ArrowUp') pac.nextDir = [0, -1];
-            if (e.code === 'ArrowDown') pac.nextDir = [0, 1];
+            if (e.code === 'ArrowLeft') pac.next = [-1, 0];
+            if (e.code === 'ArrowRight') pac.next = [1, 0];
+            if (e.code === 'ArrowUp') pac.next = [0, -1];
+            if (e.code === 'ArrowDown') pac.next = [0, 1];
         });
 
-        function resetGame() {
-            score = 0; lives = 3; gameOver = false;
-            buildBoard();
+        function resetGame() { score = 0; lives = 3; level = 1; gameOver = false; buildLevel(); }
+
+        function buildLevel() {
+            grid = baseMap.map(row => row.split('').map(Number));
+            frightTimer = 0; particles = [];
+            resetActors();
         }
 
-        function buildBoard() {
-            map = baseMap.map(r => r.split('').map(Number));
-            fright = 0;
-            pac = { x: 12, y: 14, dir: [0, 0], nextDir: [0, 0] };
+        function resetActors() {
+            pac = { x: 12, y: 12, dir: [1, 0], next: [1, 0], mouth: 0 };
             ghosts = [
-                { x: 11, y: 9, dir: [1, 0], color: '#f43f5e' },
-                { x: 12, y: 9, dir: [-1, 0], color: '#38bdf8' },
-                { x: 13, y: 9, dir: [0, -1], color: '#a855f7' },
-                { x: 12, y: 8, dir: [1, 0], color: '#fb923c' }
+                { x: 11, y: 10, dir: [0, -1], col: '#f43f5e' },
+                { x: 12, y: 10, dir: [0, -1], col: '#38bdf8' },
+                { x: 13, y: 10, dir: [0, -1], col: '#facc15' },
+                { x: 12, y: 8, dir: [1, 0], col: '#a855f7' }
             ];
         }
 
-        function canMove(x, y) {
-            if (x < 0 || x >= COLS) return true;
-            if (y < 0 || y >= ROWS) return false;
-            return map[y][x] !== 1;
+        function burst(gx, gy, col) {
+            const cx = OX + gx * TS + 20, cy = OY + gy * TS + 20;
+            for (let i = 0; i < 20; i++) {
+                particles.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 10, vy: (Math.random() - 0.5) * 10, life: 22, col });
+            }
         }
 
-        function step() {
+        function canMove(x, y) {
+            if (x < 0 || x >= 25) return true;
+            if (y < 0 || y >= 17) return false;
+            return grid[y][x] !== 1;
+        }
+
+        function update() {
             if (gameOver) return;
             tick++;
-            if (fright > 0) fright--;
+            pac.mouth = Math.abs(Math.sin(tick * 0.22)) * 0.65;
+            if (frightTimer > 0) frightTimer--;
 
-            if (tick % 8 === 0) {
-                if (canMove(pac.x + pac.nextDir[0], pac.y + pac.nextDir[1])) pac.dir = pac.nextDir;
+            const stepRate = Math.max(6, 9 - Math.floor(level / 2));
+            if (tick % stepRate === 0) {
+                if (canMove(pac.x + pac.next[0], pac.y + pac.next[1])) pac.dir = pac.next;
                 if (canMove(pac.x + pac.dir[0], pac.y + pac.dir[1])) {
-                    pac.x = (pac.x + pac.dir[0] + COLS) % COLS;
+                    pac.x = (pac.x + pac.dir[0] + 25) % 25;
                     pac.y += pac.dir[1];
                 }
-                const cell = map[pac.y][pac.x];
-                if (cell === 2) { map[pac.y][pac.x] = 0; score += 10; }
-                if (cell === 3) { map[pac.y][pac.x] = 0; score += 50; fright = 360; }
+                const cell = grid[pac.y][pac.x];
+                if (cell === 2) { grid[pac.y][pac.x] = 0; score += 20; }
+                if (cell === 3) { grid[pac.y][pac.x] = 0; score += 100; frightTimer = 240; burst(pac.x, pac.y, '#38bdf8'); }
 
-                if (!map.some(r => r.includes(2) || r.includes(3))) buildBoard();
-            }
-
-            if (tick % 10 === 0) {
                 ghosts.forEach(g => {
-                    const dirs = [[1,0],[-1,0],[0,1],[0,-1]].filter(d => !(d[0] === -g.dir[0] && d[1] === -g.dir[1]) && canMove(g.x + d[0], g.y + d[1]));
-                    if (dirs.length > 0) g.dir = dirs[Math.floor(Math.random() * dirs.length)];
-                    if (canMove(g.x + g.dir[0], g.y + g.dir[1])) {
-                        g.x = (g.x + g.dir[0] + COLS) % COLS;
-                        g.y += g.dir[1];
+                    const dirs = [[1,0],[-1,0],[0,1],[0,-1]].filter(d => !(d[0] === -g.dir[0] && d[1] === -g.dir[1]) && canMove((g.x + d[0] + 25) % 25, g.y + d[1]));
+                    if (dirs.length > 0) {
+                        dirs.sort((a, b) => {
+                            const da = Math.hypot((g.x + a[0]) - pac.x, (g.y + a[1]) - pac.y);
+                            const db = Math.hypot((g.x + b[0]) - pac.x, (g.y + b[1]) - pac.y);
+                            return frightTimer > 0 ? db - da : da - db;
+                        });
+                        g.dir = Math.random() < 0.78 ? dirs[0] : dirs[Math.floor(Math.random() * dirs.length)];
                     }
+                    g.x = (g.x + g.dir[0] + 25) % 25;
+                    g.y += g.dir[1];
                 });
             }
 
             ghosts.forEach(g => {
                 if (g.x === pac.x && g.y === pac.y) {
-                    if (fright > 0) { g.x = 12; g.y = 9; score += 200; }
-                    else {
-                        lives--;
+                    if (frightTimer > 0) {
+                        score += 400; burst(g.x, g.y, g.col);
+                        g.x = 12; g.y = 10;
+                    } else {
+                        lives--; burst(pac.x, pac.y, '#facc15');
                         if (lives <= 0) gameOver = true;
-                        else { pac.x = 12; pac.y = 14; pac.dir = [0, 0]; }
+                        else resetActors();
                     }
                 }
             });
-            document.getElementById('stage-info').textContent = `SKOR: ${score} | CAN: ${lives}`;
+
+            if (!grid.some(r => r.includes(2) || r.includes(3))) { level++; buildLevel(); }
+            particles.forEach(p => { p.x += p.vx; p.y += p.vy; p.life--; });
+            particles = particles.filter(p => p.life > 0);
+            document.getElementById('stage-info').textContent = `SEVİYE: ${level} | SKOR: ${score} | CAN: ${lives}`;
         }
 
         function draw() {
             ctx.fillStyle = '#060913'; ctx.fillRect(0, 0, 1280, 720);
-            for (let r = 0; r < ROWS; r++) {
-                for (let c = 0; c < COLS; c++) {
-                    const px = OX + c * TS, py = OY + r * TS;
-                    if (map[r][c] === 1) {
-                        ctx.fillStyle = '#1e3a8a'; ctx.fillRect(px + 2, py + 2, TS - 4, TS - 4);
-                        ctx.strokeStyle = '#38bdf8'; ctx.strokeRect(px + 2, py + 2, TS - 4, TS - 4);
-                    } else if (map[r][c] === 2) {
-                        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(px + TS / 2, py + TS / 2, 4, 0, Math.PI * 2); ctx.fill();
-                    } else if (map[r][c] === 3) {
-                        ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(px + TS / 2, py + TS / 2, 10, 0, Math.PI * 2); ctx.fill();
+
+            // 3D Derinlikli Parlayan Neon Labirent
+            for (let r = 0; r < 17; r++) {
+                for (let c = 0; c < 25; c++) {
+                    const x = OX + c * TS, y = OY + r * TS, v = grid[r][c];
+                    if (v === 1) {
+                        ctx.fillStyle = '#0f172a';
+                        ctx.beginPath(); ctx.roundRect(x + 2, y + 2, TS - 4, TS - 4, 8); ctx.fill();
+                        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2;
+                        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 10;
+                        ctx.beginPath(); ctx.roundRect(x + 3, y + 3, TS - 6, TS - 6, 7); ctx.stroke();
+                        ctx.shadowBlur = 0;
+                    } else if (v === 2) {
+                        ctx.fillStyle = '#fde047';
+                        ctx.beginPath(); ctx.arc(x + 20, y + 20, 4, 0, Math.PI * 2); ctx.fill();
+                    } else if (v === 3) {
+                        const pulse = 8 + Math.sin(tick * 0.15) * 2.5;
+                        ctx.shadowColor = '#f43f5e'; ctx.shadowBlur = 16;
+                        ctx.fillStyle = '#f43f5e';
+                        ctx.beginPath(); ctx.arc(x + 20, y + 20, pulse, 0, Math.PI * 2); ctx.fill();
+                        ctx.shadowBlur = 0;
                     }
                 }
             }
 
-            // Pac Karakteri
-            const cx = OX + pac.x * TS + TS / 2, cy = OY + pac.y * TS + TS / 2;
-            const mouth = Math.abs(Math.sin(tick * 0.25)) * 0.6;
+            // Modern Neon Pac Karakteri
+            const px = OX + pac.x * TS + 20, py = OY + pac.y * TS + 20;
+            const ang = Math.atan2(pac.dir[1], pac.dir[0]);
+            ctx.save(); ctx.translate(px, py); ctx.rotate(ang);
+            ctx.shadowColor = '#facc15'; ctx.shadowBlur = 18;
             ctx.fillStyle = '#facc15';
-            ctx.beginPath(); ctx.moveTo(cx, cy);
-            ctx.arc(cx, cy, 16, mouth, Math.PI * 2 - mouth); ctx.fill();
+            ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 16, pac.mouth, Math.PI * 2 - pac.mouth); ctx.closePath(); ctx.fill();
+            ctx.shadowBlur = 0; ctx.restore();
 
-            // Hayaletler
+            // Modern Parlayan Hayaletler
             ghosts.forEach(g => {
-                const gx = OX + g.x * TS + TS / 2, gy = OY + g.y * TS + TS / 2;
-                ctx.fillStyle = fright > 0 ? '#2563eb' : g.color;
-                ctx.beginPath(); ctx.arc(gx, gy - 2, 15, Math.PI, 0); ctx.lineTo(gx + 15, gy + 14); ctx.lineTo(gx - 15, gy + 14); ctx.fill();
-                ctx.fillStyle = '#fff'; ctx.fillRect(gx - 7, gy - 6, 5, 5); ctx.fillRect(gx + 3, gy - 6, 5, 5);
+                const gx = OX + g.x * TS + 20, gy = OY + g.y * TS + 20;
+                const col = frightTimer > 0 ? '#2563eb' : g.col;
+                ctx.shadowColor = col; ctx.shadowBlur = 16;
+                ctx.fillStyle = col;
+                ctx.beginPath(); ctx.arc(gx, gy - 2, 15, Math.PI, 0); ctx.lineTo(gx + 15, gy + 14);
+                ctx.lineTo(gx + 7, gy + 9); ctx.lineTo(gx, gy + 14); ctx.lineTo(gx - 7, gy + 9); ctx.lineTo(gx - 15, gy + 14);
+                ctx.closePath(); ctx.fill();
+                ctx.shadowBlur = 0;
+
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(gx - 5, gy - 4, 4, 0, Math.PI * 2); ctx.arc(gx + 5, gy - 4, 4, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#090d16';
+                ctx.beginPath(); ctx.arc(gx - 5 + g.dir[0] * 2, gy - 4 + g.dir[1] * 2, 2, 0, Math.PI * 2);
+                ctx.arc(gx + 5 + g.dir[0] * 2, gy - 4 + g.dir[1] * 2, 2, 0, Math.PI * 2); ctx.fill();
+            });
+
+            particles.forEach(p => {
+                ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, 4, 4);
             });
 
             if (gameOver) {
-                ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(0, 0, 1280, 720);
-                ctx.fillStyle = '#facc15'; ctx.font = '900 68px sans-serif'; ctx.textAlign = 'center';
-                ctx.fillText('OYUN BİTTİ', 640, 330);
+                ctx.fillStyle = 'rgba(5,6,11,0.84)'; ctx.fillRect(0, 0, 1280, 720);
+                ctx.fillStyle = '#38bdf8'; ctx.font = '900 68px sans-serif'; ctx.textAlign = 'center';
+                ctx.fillText('YAKALANDIN!', 640, 330);
                 ctx.fillStyle = '#fff'; ctx.font = '700 26px sans-serif';
                 ctx.fillText(`SKORUN: ${score} — YENİDEN BAŞLAT'A BAS`, 640, 390);
                 ctx.textAlign = 'left';
             }
         }
 
-        function loop() { step(); draw(); requestAnimationFrame(loop); }
+        function loop() { update(); draw(); requestAnimationFrame(loop); }
         resetGame(); loop();
-    </script>
-    <div id="mobile-pad" style="display:none;position:fixed;bottom:14px;left:14px;right:14px;justify-content:space-between;z-index:999;pointer-events:none;">
-        <div style="display:flex;gap:10px;pointer-events:auto;">
-            <button onpointerdown="keys['ArrowLeft']=true" onpointerup="keys['ArrowLeft']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">◀</button>
-            <button onpointerdown="keys['ArrowRight']=true" onpointerup="keys['ArrowRight']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▶</button>
-            <button onpointerdown="keys['ArrowUp']=true" onpointerup="keys['ArrowUp']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▲</button>
-        </div>
-        <div style="display:flex;gap:10px;pointer-events:auto;">
-            <button onpointerdown="keys['KeyZ']=true" onpointerup="keys['KeyZ']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(244,63,94,0.85);border:2px solid #fff;color:#fff;font-weight:900;">Z</button>
-            <button onpointerdown="keys['Space']=true" onpointerup="keys['Space']=false" style="width:64px;height:58px;border-radius:16px;background:rgba(168,85,247,0.85);border:2px solid #fff;color:#fff;font-weight:900;">SP</button>
-        </div>
-    </div>
-    <script>if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.getElementById('mobile-pad').style.display = 'flex';</script>
-    <script>
-    (function() {
-        // 1. Yon tuslari ve Space ile sayfa kaymasini engelle
-        window.addEventListener('keydown', function(e) {
-            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) {
-                e.preventDefault();
-            }
-        }, { passive: false });
-
-        // 2. Oyun bazli otomatik Rekor (High Score) takibi
-        const pageKey = 'hs_' + window.location.pathname.replace(/\W+/g, '_');
-        let bestScore = parseInt(localStorage.getItem(pageKey) || '0', 10);
-        const stageEl = document.getElementById('stage-info');
-
-        if (stageEl) {
-            const badge = document.createElement('span');
-            badge.id = 'hs-badge';
-            badge.style.cssText = 'margin-left:14px;color:#facc15;font-weight:900;';
-            badge.textContent = ' | REKOR: ' + bestScore;
-            stageEl.parentNode.insertBefore(badge, stageEl.nextSibling);
-
-            setInterval(function() {
-                const m = stageEl.textContent.match(/(?:SKOR|GALİBİYET):\s*(\d+)/i);
-                if (m) {
-                    const cur = parseInt(m[1], 10);
-                    if (cur > bestScore) {
-                        bestScore = cur;
-                        localStorage.setItem(pageKey, String(bestScore));
-                    }
-                    badge.textContent = ' | REKOR: ' + bestScore;
-                }
-            }, 400);
-        }
-    })();
     </script>
     <script src="/arcade-hd.js"></script>
 </body>
 </html>
-
-
-
-
