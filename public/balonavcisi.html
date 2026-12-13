@@ -195,5 +195,19 @@
         function loop() { update(); draw(); requestAnimationFrame(loop); }
         resetGame(); loop();
     </script>
+    <div id="mobile-pad" style="display:none;position:fixed;bottom:14px;left:14px;right:14px;justify-content:space-between;z-index:999;pointer-events:none;">
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onpointerdown="keys['ArrowLeft']=true;initAudio()" onpointerup="keys['ArrowLeft']=false" onpointerleave="keys['ArrowLeft']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">◀</button>
+            <button onpointerdown="keys['ArrowRight']=true;initAudio()" onpointerup="keys['ArrowRight']=false" onpointerleave="keys['ArrowRight']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▶</button>
+            <button onpointerdown="keys['ArrowUp']=true;initAudio()" onpointerup="keys['ArrowUp']=false" onpointerleave="keys['ArrowUp']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(30,41,59,0.85);border:2px solid #38bdf8;color:#fff;font-size:1.3rem;font-weight:900;">▲</button>
+        </div>
+        <div style="display:flex;gap:10px;pointer-events:auto;">
+            <button onpointerdown="keys['KeyX']=true;initAudio()" onpointerup="keys['KeyX']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(250,204,21,0.85);border:2px solid #fff;color:#000;font-weight:900;">X</button>
+            <button onpointerdown="keys['KeyZ']=true;initAudio()" onpointerup="keys['KeyZ']=false" style="width:58px;height:58px;border-radius:50%;background:rgba(244,63,94,0.85);border:2px solid #fff;color:#fff;font-weight:900;">Z</button>
+            <button onpointerdown="keys['Space']=true;initAudio()" onpointerup="keys['Space']=false" style="width:64px;height:58px;border-radius:16px;background:rgba(168,85,247,0.85);border:2px solid #fff;color:#fff;font-weight:900;">SP</button>
+        </div>
+    </div>
+    <script>if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.getElementById('mobile-pad').style.display = 'flex';</script>
 </body>
 </html>
+

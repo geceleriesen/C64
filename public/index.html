@@ -18,7 +18,7 @@
         }
         .neon-header { text-align: center; margin-bottom: 22px; }
         .neon-title {
-            font-size: 2.3rem; font-weight: 900; letter-spacing: 3px; text-transform: uppercase;
+            font-size: 2.4rem; font-weight: 900; letter-spacing: 3px; text-transform: uppercase;
             color: #fff; text-shadow: 0 0 10px #f43f5e, 0 0 25px #f43f5e, 0 0 45px #e11d48;
         }
         .neon-sub { color: #94a3b8; margin-top: 8px; font-size: 0.95rem; letter-spacing: 1px; }
@@ -29,26 +29,31 @@
             color: #f8fafc; font-size: 0.92rem; outline: none;
         }
         .search-bar:focus { border-color: #f43f5e; }
-        .filters { display: flex; flex-wrap: wrap; gap: 8px; }
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
         .filter-btn {
             background: #151923; color: #cbd5e1; border: 1px solid #2a334a;
             padding: 9px 14px; border-radius: 8px; font-size: 0.84rem; font-weight: 700; cursor: pointer;
         }
         .filter-btn.active, .filter-btn:hover { background: #f43f5e; border-color: #f43f5e; color: #fff; }
-        .cabinets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; width: 100%; max-width: 1120px; }
+        .cabinets { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px; width: 100%; max-width: 1120px; }
         .cabinet {
             background: linear-gradient(180deg, #161b29 0%, #0f131d 100%);
-            border: 2px solid #2a334a; border-radius: 16px; padding: 18px;
+            border: 2px solid #2a334a; border-radius: 16px; padding: 16px;
             display: flex; flex-direction: column; justify-content: space-between;
             box-shadow: 0 12px 30px rgba(0,0,0,0.6); transition: 0.2s; cursor: pointer;
         }
-        .cabinet:hover { transform: translateY(-4px); border-color: #f43f5e; box-shadow: 0 0 25px rgba(244, 63, 94, 0.25); }
+        .cabinet:hover { transform: translateY(-5px); border-color: #f43f5e; box-shadow: 0 0 28px rgba(244, 63, 94, 0.3); }
         .marquee {
             background: #090b10; border: 1px solid #334155; border-radius: 8px;
-            padding: 12px; text-align: center; margin-bottom: 14px;
+            padding: 10px; text-align: center; margin-bottom: 12px;
         }
         .marquee-tag { font-size: 0.68rem; font-weight: 800; letter-spacing: 1.5px; color: #38bdf8; text-transform: uppercase; }
-        .marquee-name { font-size: 1.15rem; font-weight: 800; color: #f8fafc; margin-top: 4px; word-break: break-word; }
+        .marquee-name { font-size: 1.12rem; font-weight: 800; color: #f8fafc; margin-top: 4px; }
+        .crt-screen {
+            width: 100%; height: 110px; border-radius: 8px; margin-bottom: 14px;
+            border: 2px solid #1e293b; display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 1.8rem; letter-spacing: 2px; position: relative; overflow: hidden;
+        }
         .coin-btn {
             display: block; width: 100%; text-align: center; padding: 11px; border-radius: 10px;
             font-weight: 800; font-size: 0.88rem; letter-spacing: 1px;
@@ -60,14 +65,13 @@
         #top-bar { position: fixed; top: 12px; left: 12px; z-index: 9999; display: flex; gap: 8px; align-items: center; }
         .hud-btn { background: rgba(15, 23, 42, 0.9); color: #f8fafc; border: 1px solid #475569; padding: 7px 13px; border-radius: 8px; cursor: pointer; font-size: 0.82rem; font-weight: 700; }
         .hud-btn:hover { border-color: #f43f5e; color: #f43f5e; }
-        .key-hint { background: rgba(0,0,0,0.75); color: #cbd5e1; padding: 6px 12px; border-radius: 8px; font-size: 0.78rem; border: 1px solid #334155; }
     </style>
 </head>
 <body>
     <div id="arcade-hall">
         <div class="neon-header">
             <div class="neon-title">GECELERIESEN ATARİ SALONU</div>
-            <div class="neon-sub">KABİNİ SEÇ • JETON AT • DOĞRUDAN OYNA</div>
+            <div class="neon-sub">KABİNİ SEÇ • JETON AT • 720p HD DOĞRUDAN OYNA</div>
         </div>
         <div class="toolbar">
             <input type="text" id="search" class="search-bar" placeholder="Oyun ara...">
@@ -76,6 +80,7 @@
                 <button class="filter-btn" data-cat="Arcade">Atari Salonu</button>
                 <button class="filter-btn" data-cat="Commodore 64">Commodore 64</button>
                 <button class="filter-btn" data-cat="Konsol">Konsol</button>
+                <button class="filter-btn" id="ambient-btn" onclick="toggleSalonSound()">🔊 Salon Sesi: Kapalı</button>
             </div>
         </div>
         <div class="cabinets" id="cabinets"></div>
@@ -85,7 +90,6 @@
         <div id="top-bar">
             <button class="hud-btn" onclick="location.reload()">← Salona Dön</button>
             <button class="hud-btn" id="switch-core-btn" style="display:none;" onclick="switchArcadeCore()">Makine Değiştir (MAME / FBNeo)</button>
-            <span class="key-hint">Jeton: <b>5</b> / <b>Shift</b> | Başlat: <b>1</b> / <b>Enter</b> | Yön Tuşları | Vuruş: <b>Z / X / A / S</b></span>
         </div>
         <div id="game"></div>
     </div>
@@ -97,6 +101,23 @@
                 document.body.innerHTML = '<div style="display:flex;height:100vh;align-items:center;justify-content:center;flex-direction:column;"><h1>Erişim Reddedildi</h1><p style="margin-top:8px;color:#94a3b8;">Bu atari salonu yalnızca geceleriesen.com üzerinde açıktır.</p></div>';
                 throw new Error('Unauthorized domain');
             }
+
+            let salonCtx = null, salonOn = false, step = 0;
+            window.toggleSalonSound = function() {
+                if (!salonCtx) salonCtx = new (window.AudioContext || window.webkitAudioContext)();
+                salonOn = !salonOn;
+                document.getElementById('ambient-btn').textContent = salonOn ? '🔊 Salon Sesi: Açık' : '🔊 Salon Sesi: Kapalı';
+            };
+            setInterval(() => {
+                if (!salonCtx || !salonOn) return;
+                const notes = [130.8, 164.8, 196.0, 246.9, 196.0, 164.8];
+                const o = salonCtx.createOscillator(), g = salonCtx.createGain();
+                o.type = 'triangle'; o.frequency.setValueAtTime(notes[step % notes.length], salonCtx.currentTime);
+                g.gain.setValueAtTime(0.03, salonCtx.currentTime);
+                g.gain.exponentialRampToValueAtTime(0.001, salonCtx.currentTime + 0.25);
+                o.connect(g); g.connect(salonCtx.destination); o.start(); o.stop(salonCtx.currentTime + 0.25);
+                step++;
+            }, 280);
 
             let allGames = [];
             let activeCat = 'ALL';
@@ -110,23 +131,17 @@
                     renderCabinets();
                 });
 
-                        function renderCabinets() {
+            function renderCabinets() {
                 const q = document.getElementById('search').value.toLowerCase();
                 const container = document.getElementById('cabinets');
                 container.innerHTML = '';
 
-                const builtIn = [{
-                    title: 'METRO CITY KAVGASI (HAZIR KABİN)',
-                    system: '90s Beat Em Up',
-                    category: 'Arcade',
-                    directUrl: '/metrocity.html'
-                },
-                {
-                    title: 'NEON BALON AVCISI (HAZIR KABİN)',
-                    system: '90s Arcade Puzzle',
-                    category: 'Arcade',
-                    directUrl: '/balonavcisi.html'
-                }];
+                const builtIn = [
+                    { title: 'METRO CITY KAVGASI', system: '720p Beat Em Up', category: 'Arcade', directUrl: '/metrocity.html', art: '👊 🔥', bg: 'linear-gradient(135deg,#3b0764,#881337)' },
+                    { title: 'NEON BALON AVCISI', system: '720p Arcade Puzzle', category: 'Arcade', directUrl: '/balonavcisi.html', art: '🎈 ⚡', bg: 'linear-gradient(135deg,#0c4a6e,#1e1b4b)' },
+                    { title: 'CYBER ARENA 1v1', system: '720p Street Fighter', category: 'Arcade', directUrl: '/cyberarena.html', art: '🥋 💥', bg: 'linear-gradient(135deg,#713f12,#1e1b4b)' },
+                    { title: 'NEON ARKANOID', system: '720p Brick Breaker', category: 'Arcade', directUrl: '/neonarkanoid.html', art: '🧱 🟢', bg: 'linear-gradient(135deg,#064e3b,#0f172a)' }
+                ];
 
                 const combined = [...builtIn, ...allGames];
                 const filtered = combined.filter(g => {
@@ -135,13 +150,21 @@
                     return matchCat && matchSearch;
                 });
 
+                if (filtered.length === 0) {
+                    container.innerHTML = '<div class="empty-msg">Bu kategoride henüz yüklü oyun bulunmuyor.</div>';
+                    return;
+                }
+
                 filtered.forEach((g, idx) => {
                     const cab = document.createElement('div');
                     cab.className = 'cabinet';
                     cab.innerHTML = `
-                        <div class="marquee">
-                            <div class="marquee-tag">KABİN #${idx + 1} • ${g.system}</div>
-                            <div class="marquee-name">${g.title}</div>
+                        <div>
+                            <div class="marquee">
+                                <div class="marquee-tag">KABİN #${idx + 1} • ${g.system}</div>
+                                <div class="marquee-name">${g.title}</div>
+                            </div>
+                            <div class="crt-screen" style="background:${g.bg || 'linear-gradient(135deg,#1e293b,#0f172a)'}">${g.art || '🕹️'}</div>
                         </div>
                         <div class="coin-btn">JETON AT VE OYNA</div>
                     `;
@@ -152,8 +175,9 @@
 
             document.getElementById('search').addEventListener('input', renderCabinets);
             document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (!btn.dataset.cat) return;
                 btn.addEventListener('click', () => {
-                    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+                    document.querySelectorAll('.filter-btn').forEach(b => { if (b.dataset.cat) b.classList.remove('active'); });
                     btn.classList.add('active');
                     activeCat = btn.dataset.cat;
                     renderCabinets();
@@ -198,5 +222,3 @@
     </script>
 </body>
 </html>
-
-
