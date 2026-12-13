@@ -6,7 +6,7 @@
         }
     }, { passive: false });
 
-    // B. Modern HD Neon UI & Canvas Goruntu Iyilestirme Stili
+    // B. Modern HD Neon UI, Yatay Ekran Uyarisi & Ses Kontrol Stili
     const style = document.createElement('style');
     style.textContent = `
         body {
@@ -25,10 +25,38 @@
             border: 1px solid rgba(148, 163, 184, 0.22);
             box-shadow: 0 8px 25px rgba(0, 0, 0, 0.45);
         }
+        #rotate-hint {
+            display: none;
+            position: fixed;
+            top: 66px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 9998;
+            background: rgba(15, 23, 42, 0.92);
+            border: 1px solid #facc15;
+            color: #fef08a;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            box-shadow: 0 0 20px rgba(250, 204, 21, 0.35);
+            white-space: nowrap;
+            align-items: center;
+            gap: 8px;
+        }
+        @media (pointer: coarse) and (orientation: portrait) {
+            #rotate-hint { display: flex; }
+        }
     `;
     document.head.appendChild(style);
 
-    // C. Canli Canvas Uzerine Modern Atmosferik Isik & Vignette Katmani
+    // C. Mobil Dikey Ekran Icin Kapatilabilir Yatay Tutma Ipucu
+    const hint = document.createElement('div');
+    hint.id = 'rotate-hint';
+    hint.innerHTML = '<span>📱 Daha geniş ekran için telefonu yan çevirin</span><button onclick="this.parentElement.remove()" style="background:none;border:none;color:#94a3b8;font-weight:900;cursor:pointer;margin-left:4px;">✕</button>';
+    document.body.appendChild(hint);
+
+    // D. Canli Canvas Uzerine Modern Atmosferik Isik & Vignette Katmani
     const canvas = document.getElementById('c');
     if (canvas && canvas.getContext) {
         const ctx = canvas.getContext('2d');
@@ -45,7 +73,6 @@
         window.requestAnimationFrame = function (cb) {
             return origRAF.call(window, function (ts) {
                 cb(ts);
-                // Sinematik kenar golgesi (vignette) ve suzulen isik tozları
                 ctx.save();
                 motes.forEach(m => {
                     m.x = (m.x + m.vx + canvas.width) % canvas.width;
@@ -68,7 +95,38 @@
         };
     }
 
-    // D. Otomatik Rekor (High Score) Takibi
+    // E. Evrensel Ses Ac/Kapa Kontrolu (Web Audio API uzerinden tum oyunlarda calisir)
+    let isMuted = localStorage.getItem('arcade_muted') === '1';
+    const origConnect = AudioNode.prototype.connect;
+    AudioNode.prototype.connect = function (dest) {
+        if (isMuted && dest && dest.context && dest === dest.context.destination) {
+            return dest;
+        }
+        return origConnect.apply(this, arguments);
+    };
+
+    const hudEl = document.querySelector('.hud');
+    if (hudEl && !document.getElementById('global-mute-btn')) {
+        const muteBtn = document.createElement('button');
+        muteBtn.id = 'global-mute-btn';
+        muteBtn.className = 'btn';
+        muteBtn.style.marginLeft = '8px';
+        muteBtn.textContent = isMuted ? '🔇 SES KAPALI' : '🔊 SES AÇIK';
+        muteBtn.onclick = function () {
+            isMuted = !isMuted;
+            localStorage.setItem('arcade_muted', isMuted ? '1' : '0');
+            muteBtn.textContent = isMuted ? '🔇 SES KAPALI' : '🔊 SES AÇIK';
+            if (typeof audioCtx !== 'undefined' && audioCtx) {
+                isMuted ? audioCtx.suspend() : audioCtx.resume();
+            }
+            if (typeof sid !== 'undefined' && sid) {
+                isMuted ? sid.suspend() : sid.resume();
+            }
+        };
+        hudEl.appendChild(muteBtn);
+    }
+
+    // F. Otomatik Rekor (High Score) Takibi
     const pageKey = 'hs_' + window.location.pathname.replace(/\W+/g, '_');
     let bestScore = parseInt(localStorage.getItem(pageKey) || '0', 10);
     const stageEl = document.getElementById('stage-info');
@@ -93,7 +151,7 @@
         }, 350);
     }
 
-    // E. Evrensel Mobil / Tablet Dokunmatik Kontrolcu (Eksikse otomatik ekler)
+    // G. Evrensel Mobil / Tablet Dokunmatik Kontrolcu + Hafif Titresim (Haptic)
     if (('ontouchstart' in window || navigator.maxTouchPoints > 0) && !document.getElementById('mobile-pad')) {
         const pad = document.createElement('div');
         pad.id = 'mobile-pad';
@@ -116,6 +174,7 @@
             const code = btn.getAttribute('data-code');
             btn.addEventListener('pointerdown', e => {
                 e.preventDefault();
+                if (navigator.vibrate) navigator.vibrate(14);
                 if (window.keys) window.keys[code] = true;
                 window.dispatchEvent(new KeyboardEvent('keydown', { code }));
             });
