@@ -214,6 +214,42 @@
         </div>
     </div>
     <script>if ('ontouchstart' in window || navigator.maxTouchPoints > 0) document.getElementById('mobile-pad').style.display = 'flex';</script>
+    <script>
+    (function() {
+        // 1. Yon tuslari ve Space ile sayfa kaymasini engelle
+        window.addEventListener('keydown', function(e) {
+            if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code)) {
+                e.preventDefault();
+            }
+        }, { passive: false });
+
+        // 2. Oyun bazli otomatik Rekor (High Score) takibi
+        const pageKey = 'hs_' + window.location.pathname.replace(/\W+/g, '_');
+        let bestScore = parseInt(localStorage.getItem(pageKey) || '0', 10);
+        const stageEl = document.getElementById('stage-info');
+
+        if (stageEl) {
+            const badge = document.createElement('span');
+            badge.id = 'hs-badge';
+            badge.style.cssText = 'margin-left:14px;color:#facc15;font-weight:900;';
+            badge.textContent = ' | REKOR: ' + bestScore;
+            stageEl.parentNode.insertBefore(badge, stageEl.nextSibling);
+
+            setInterval(function() {
+                const m = stageEl.textContent.match(/(?:SKOR|GALİBİYET):\s*(\d+)/i);
+                if (m) {
+                    const cur = parseInt(m[1], 10);
+                    if (cur > bestScore) {
+                        bestScore = cur;
+                        localStorage.setItem(pageKey, String(bestScore));
+                    }
+                    badge.textContent = ' | REKOR: ' + bestScore;
+                }
+            }, 400);
+        }
+    })();
+    </script>
 </body>
 </html>
+
 
